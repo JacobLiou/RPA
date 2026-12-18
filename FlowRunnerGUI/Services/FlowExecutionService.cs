@@ -4,6 +4,7 @@ using FlowEngine;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Persistence;
 using ScriptHost;
 using FlowExecutionContext = FlowEngine.ExecutionContext;
 
@@ -13,6 +14,7 @@ public sealed class FlowExecutionService
 {
     private readonly string _pythonCommand;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly FlowJsonRepository _repository;
 
     public FlowExecutionContext? CurrentContext { get; private set; }
 
@@ -25,6 +27,8 @@ public sealed class FlowExecutionService
 
         _pythonCommand = configuration["Script:PythonCommand"] ?? "python";
         _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
+        var schemaPath = Path.Combine(AppContext.BaseDirectory, "flow.schema.json");
+        _repository = new FlowJsonRepository(schemaPath, _loggerFactory.CreateLogger<FlowJsonRepository>());
     }
 
     public async Task<FlowRunResult> RunAsync(
@@ -46,7 +50,8 @@ public sealed class FlowExecutionService
         var context = new FlowExecutionContext
         {
             StartStepId = startStepId,
-            OnStepCompleted = onStepCompleted
+            OnStepCompleted = onStepCompleted,
+            FlowLoader = async (path, ct) => await _repository.LoadAsync(path, ct)
         };
         context.StepMode = stepMode;
         context.CheckBreakpoint = checkBreakpoint;

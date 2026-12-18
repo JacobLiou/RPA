@@ -18,6 +18,9 @@ public static class ErrorCodes
     public const string ExprEvalError = "EXPR_EVAL_ERROR";
     public const string ControlOutsideLoop = "FLOW_CONTROL_OUTSIDE_LOOP";
     public const string MaxIterations = "FLOW_MAX_ITERATIONS";
+    public const string FlowLoaderNotConfigured = "FLOW_LOADER_NOT_CONFIGURED";
+    public const string FlowMaxDepth = "FLOW_MAX_DEPTH";
+    public const string SubflowFailed = "SUBFLOW_FAILED";
 }
 
 public enum StepStatus
@@ -41,6 +44,10 @@ public sealed class FlowDefinition
     public string Version { get; init; } = "1.0.0";
     public Dictionary<string, JsonNode?> Variables { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public List<FlowStep> Steps { get; init; } = [];
+
+    /// <summary>加载时回填的源文件绝对路径（不序列化）。用于解析子流程相对路径。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? SourcePath { get; set; }
 }
 
 public sealed class FlowStep
@@ -88,24 +95,34 @@ public sealed class FlowRunResult
 
 public sealed class ExecutionContext
 {
+    public const int MaxCallDepth = 8;
+
     public string RunId { get; } = Guid.NewGuid().ToString("N");
-    public Dictionary<string, object?> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public string? ParentRunId { get; init; }
+    public Dictionary<string, object?> Variables { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>跨步骤共享状态（引用传递给 ActionRequest）。键命名：&lt;领域&gt;:&lt;名称&gt;</summary>
-    public Dictionary<string, object?> SharedState { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public List<StepExecutionResult> StepResults { get; } = [];
-    public List<IExecutionListener> Listeners { get; } = [];
+    public Dictionary<string, object?> SharedState { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<StepExecutionResult> StepResults { get; init; } = [];
+    public List<IExecutionListener> Listeners { get; init; } = [];
     public int? StartStepIndex { get; init; }
     public string? StartStepId { get; init; }
     public bool StopRequested { get; private set; }
     public Action<StepExecutionResult>? OnStepCompleted { get; set; }
 
     public bool StepMode { get; set; }
-    public SemaphoreSlim StepGate { get; } = new(0, 1);
+    public SemaphoreSlim StepGate { get; init; } = new(0, 1);
 
     public Func<string, bool>? CheckBreakpoint { get; set; }
     public Action<string>? OnBeforeStep { get; set; }
     public Action<string>? OnBreakpointHit { get; set; }
 
+    /// <summary>宿主注入：按路径加载子流程定义。</summary>
+    public Func<string, CancellationToken, Task<FlowDefinition>>? FlowLoader { get; set; }
+
+    /// <summary>InvokeFlow 注入到子流程的变量覆盖（在子流程默认 variables 之后应用）。</summary>
+    public Dictionary<string, object?>? VariableOverrides { get; init; }
+
+    internal int CallDepth { get; init; }
     internal int LoopDepth { get; set; }
     internal FlowControlSignal PendingControlSignal { get; private set; }
 
@@ -270,6 +287,7 @@ public sealed class FlowRunner
     private readonly ActionRegistry _registry;
     private readonly ILogger<FlowRunner> _logger;
     private readonly IExpressionEvaluator _evaluator;
+    private string? _currentFlowSourcePath;
 
     public FlowRunner(
         ActionRegistry registry,
@@ -296,14 +314,26 @@ public sealed class FlowRunner
         });
 
         FlowRunResult? runResult = null;
+        var stepResultsOrigin = context.StepResults.Count;
+        var previousSourcePath = _currentFlowSourcePath;
+        _currentFlowSourcePath = definition.SourcePath;
         try
         {
-            _logger.LogInformation("Flow started: {FlowName}, Steps={StepCount}", definition.Name, definition.Steps.Count);
+            _logger.LogInformation("Flow started: {FlowName}, Steps={StepCount}, CallDepth={CallDepth}",
+                definition.Name, definition.Steps.Count, context.CallDepth);
             await NotifyListenersAsync(context, l => l.OnFlowStartAsync(definition, context, cancellationToken));
 
             foreach (var kv in definition.Variables)
             {
                 context.Variables[kv.Key] = VariableResolver.ResolveNode(kv.Value, context.Variables, _evaluator);
+            }
+
+            if (context.VariableOverrides is not null)
+            {
+                foreach (var kv in context.VariableOverrides)
+                {
+                    context.Variables[kv.Key] = kv.Value;
+                }
             }
 
             var startIndex = context.StartStepIndex
@@ -333,9 +363,11 @@ public sealed class FlowRunner
                 }
             }
 
-            var success = context.StepResults.All(s => s.Status is StepStatus.Success or StepStatus.Skipped);
+            // 仅统计本次 RunAsync 新增的步骤（子流程共享 StepResults 时不能看父流程历史）
+            var stepsThisRun = context.StepResults.Skip(stepResultsOrigin).ToList();
+            var success = stepsThisRun.All(s => s.Status is StepStatus.Success or StepStatus.Skipped);
             _logger.LogInformation("Flow finished: {FlowName}, Success={Success}, TotalSteps={TotalSteps}",
-                definition.Name, success, context.StepResults.Count);
+                definition.Name, success, stepsThisRun.Count);
 
             runResult = new FlowRunResult
             {
@@ -343,7 +375,7 @@ public sealed class FlowRunner
                 FlowId = definition.FlowId,
                 FlowName = definition.Name,
                 Success = success,
-                Steps = context.StepResults
+                Steps = stepsThisRun
             };
 
             await NotifyListenersAsync(context, l => l.OnFlowEndAsync(runResult, context, cancellationToken));
@@ -351,7 +383,12 @@ public sealed class FlowRunner
         }
         finally
         {
-            await DisposeSharedStateAsync(context);
+            _currentFlowSourcePath = previousSourcePath;
+            // 子流程共享 SharedState：仅根流程（CallDepth==0）负责释放
+            if (context.CallDepth == 0)
+            {
+                await DisposeSharedStateAsync(context);
+            }
         }
     }
 
@@ -492,6 +529,9 @@ public sealed class FlowRunner
                 case "while":
                     await ExecuteWhileAsync(step, context, cancellationToken);
                     result.Status = StepStatus.Success;
+                    break;
+                case "invokeflow":
+                    await ExecuteInvokeFlowAsync(step, context, result, cancellationToken);
                     break;
                 case "trycatch":
                     await ExecuteTryCatchAsync(step, context, cancellationToken);
@@ -813,6 +853,134 @@ public sealed class FlowRunner
         }
     }
 
+    private async Task ExecuteInvokeFlowAsync(
+        FlowStep step,
+        ExecutionContext context,
+        StepExecutionResult stepResult,
+        CancellationToken cancellationToken)
+    {
+        if (context.FlowLoader is null)
+        {
+            stepResult.Status = StepStatus.Failed;
+            stepResult.ErrorCode = ErrorCodes.FlowLoaderNotConfigured;
+            stepResult.ErrorMessage = "ExecutionContext.FlowLoader is not configured.";
+            return;
+        }
+
+        if (context.CallDepth >= ExecutionContext.MaxCallDepth)
+        {
+            stepResult.Status = StepStatus.Failed;
+            stepResult.ErrorCode = ErrorCodes.FlowMaxDepth;
+            stepResult.ErrorMessage =
+                $"{ErrorCodes.FlowMaxDepth}: InvokeFlow exceeded max depth {ExecutionContext.MaxCallDepth}.";
+            return;
+        }
+
+        if (!step.Inputs.TryGetValue("flowPath", out var flowPathNode) || flowPathNode is null)
+        {
+            throw new InvalidOperationException("InvokeFlow step requires inputs.flowPath.");
+        }
+
+        var flowPath = VariableResolver.ResolveNode(flowPathNode, context.Variables, _evaluator)?.ToString();
+        if (string.IsNullOrWhiteSpace(flowPath))
+        {
+            throw new InvalidOperationException("InvokeFlow inputs.flowPath resolved to empty.");
+        }
+
+        var parentDir = string.IsNullOrWhiteSpace(_currentFlowSourcePath)
+            ? null
+            : Path.GetDirectoryName(Path.GetFullPath(_currentFlowSourcePath));
+        var resolvedPath = ResolveSubflowPath(flowPath, parentDir);
+
+        Dictionary<string, object?>? overrides = null;
+        if (step.Inputs.TryGetValue("variables", out var variablesNode) && variablesNode is not null)
+        {
+            var resolved = VariableResolver.ResolveNode(variablesNode, context.Variables, _evaluator);
+            if (resolved is Dictionary<string, object?> dict)
+            {
+                overrides = dict;
+            }
+            else if (resolved is IDictionary<string, object?> idict)
+            {
+                overrides = new Dictionary<string, object?>(idict, StringComparer.OrdinalIgnoreCase);
+            }
+            else
+            {
+                throw new InvalidOperationException("InvokeFlow inputs.variables must be an object.");
+            }
+        }
+
+        stepResult.InputSnapshot = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["flowPath"] = resolvedPath,
+            ["variables"] = overrides
+        };
+
+        var childFlow = await context.FlowLoader(resolvedPath, cancellationToken);
+        childFlow.SourcePath ??= Path.GetFullPath(resolvedPath);
+
+        var childContext = new ExecutionContext
+        {
+            ParentRunId = context.RunId,
+            SharedState = context.SharedState,
+            StepResults = context.StepResults,
+            Listeners = context.Listeners,
+            StepMode = context.StepMode,
+            StepGate = context.StepGate,
+            CheckBreakpoint = context.CheckBreakpoint,
+            OnBeforeStep = context.OnBeforeStep,
+            OnBreakpointHit = context.OnBreakpointHit,
+            OnStepCompleted = context.OnStepCompleted,
+            FlowLoader = context.FlowLoader,
+            VariableOverrides = overrides,
+            CallDepth = context.CallDepth + 1,
+            LoopDepth = context.LoopDepth
+        };
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(TimeSpan.FromMilliseconds(Math.Max(1, step.TimeoutMs)));
+
+        FlowRunResult childResult;
+        try
+        {
+            childResult = await RunAsync(childFlow, childContext, timeoutCts.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            stepResult.Status = StepStatus.Timeout;
+            stepResult.ErrorCode = ErrorCodes.Timeout;
+            stepResult.ErrorMessage = "InvokeFlow timed out.";
+            return;
+        }
+
+        foreach (var mapping in step.Outputs)
+        {
+            if (childContext.Variables.TryGetValue(mapping.Key, out var outputValue))
+            {
+                context.Variables[mapping.Value] = outputValue;
+            }
+        }
+
+        stepResult.OutputSnapshot = step.Outputs.ToDictionary(
+            kv => kv.Value,
+            kv => context.Variables.TryGetValue(kv.Value, out var v) ? v : null,
+            StringComparer.OrdinalIgnoreCase);
+
+        if (childResult.Success)
+        {
+            stepResult.Status = StepStatus.Success;
+            return;
+        }
+
+        var failed = childResult.Steps.FirstOrDefault(s =>
+            s.Status is StepStatus.Failed or StepStatus.Timeout);
+        stepResult.Status = StepStatus.Failed;
+        stepResult.ErrorCode = ErrorCodes.SubflowFailed;
+        stepResult.ErrorMessage =
+            $"Subflow '{childFlow.Name}' failed" +
+            (failed is null ? "." : $" at step '{failed.StepId}': {failed.ErrorMessage}");
+    }
+
     private object? EvaluateConditionNode(JsonNode? conditionNode, IReadOnlyDictionary<string, object?> variables)
     {
         // D2: 含 {{ 走插值+真值旧逻辑；否则整体按表达式求值
@@ -824,6 +992,19 @@ public sealed class FlowRunner
         }
 
         return VariableResolver.ResolveNode(conditionNode, variables, _evaluator);
+    }
+
+    private static string ResolveSubflowPath(string flowPath, string? parentSourceDirectory)
+    {
+        if (Path.IsPathRooted(flowPath))
+        {
+            return Path.GetFullPath(flowPath);
+        }
+
+        var baseDir = !string.IsNullOrWhiteSpace(parentSourceDirectory)
+            ? parentSourceDirectory
+            : Directory.GetCurrentDirectory();
+        return Path.GetFullPath(Path.Combine(baseDir, flowPath));
     }
 
     private Dictionary<string, object?> ResolveInputs(

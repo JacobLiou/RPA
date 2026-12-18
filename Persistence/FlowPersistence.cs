@@ -56,8 +56,9 @@ public sealed class FlowJsonRepository : IFlowRepository
             throw new InvalidOperationException("Unable to deserialize flow definition.");
         }
 
-        _logger.LogInformation("Flow loaded: {FlowId}, Name={FlowName}, Steps={StepCount}",
-            flow.FlowId, flow.Name, flow.Steps.Count);
+        flow.SourcePath = Path.GetFullPath(path);
+        _logger.LogInformation("Flow loaded: {FlowId}, Name={FlowName}, Steps={StepCount}, SourcePath={SourcePath}",
+            flow.FlowId, flow.Name, flow.Steps.Count, flow.SourcePath);
         return flow;
     }
 

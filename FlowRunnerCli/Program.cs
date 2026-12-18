@@ -55,7 +55,11 @@ registry.Register(new RunScriptAction(new PythonScriptExecutor(pythonCommand, al
     loggerFactory.CreateLogger<PythonScriptExecutor>())));
 
 var runner = new FlowRunner(registry, loggerFactory.CreateLogger<FlowRunner>());
-var context = new FlowExecutionContext { StartStepIndex = startIndex };
+var context = new FlowExecutionContext
+{
+    StartStepIndex = startIndex,
+    FlowLoader = async (p, ct) => await repository.LoadAsync(p, ct)
+};
 var runResult = await runner.RunAsync(flow, context);
 
 var reportWriter = new RunReportWriter(loggerFactory.CreateLogger<RunReportWriter>());

@@ -1,0 +1,41 @@
+{
+  "flowId": "flow_08_subflow_parent",
+  "name": "父流程: 调用子流程",
+  "version": "1.0.0",
+  "variables": {
+    "AdminUser": "Ada"
+  },
+  "steps": [
+    {
+      "id": "invoke_child",
+      "name": "调用问候子流程",
+      "type": "InvokeFlow",
+      "inputs": {
+        "flowPath": "flow-08-subflow-child.json",
+        "variables": {
+          "UserName": "{{AdminUser}}"
+        }
+      },
+      "outputs": {
+        "Greeting": "FinalGreeting"
+      },
+      "timeoutMs": 30000,
+      "retry": 0,
+      "onError": "Stop"
+    },
+    {
+      "id": "assert_greeting",
+      "name": "断言问候语",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "Hello, Ada",
+        "actual": "{{FinalGreeting}}"
+      },
+      "outputs": {},
+      "timeoutMs": 3000,
+      "retry": 0,
+      "onError": "Stop"
+    }
+  ]
+}
