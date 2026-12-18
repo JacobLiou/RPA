@@ -399,25 +399,25 @@ public sealed class Sprint1_S01_S02_Tests
     {
         public List<string> Events { get; } = [];
 
-        public Task OnFlowStartAsync(FlowDefinition flow, ExecutionContext context, CancellationToken ct)
+        public Task OnFlowStartAsync(FlowDefinition flow, FlowExecutionContext context, CancellationToken ct)
         {
             Events.Add("FlowStart");
             return Task.CompletedTask;
         }
 
-        public Task OnBeforeStepAsync(FlowStep step, ExecutionContext context, CancellationToken ct)
+        public Task OnBeforeStepAsync(FlowStep step, FlowExecutionContext context, CancellationToken ct)
         {
             Events.Add($"BeforeStep:{step.Id}");
             return Task.CompletedTask;
         }
 
-        public Task OnAfterStepAsync(FlowStep step, StepExecutionResult result, ExecutionContext context, CancellationToken ct)
+        public Task OnAfterStepAsync(FlowStep step, StepExecutionResult result, FlowExecutionContext context, CancellationToken ct)
         {
             Events.Add($"AfterStep:{step.Id}");
             return Task.CompletedTask;
         }
 
-        public Task OnFlowEndAsync(FlowRunResult result, ExecutionContext context, CancellationToken ct)
+        public Task OnFlowEndAsync(FlowRunResult result, FlowExecutionContext context, CancellationToken ct)
         {
             Events.Add("FlowEnd");
             return Task.CompletedTask;
@@ -426,16 +426,16 @@ public sealed class Sprint1_S01_S02_Tests
 
     private sealed class ThrowingListener : IExecutionListener
     {
-        public Task OnFlowStartAsync(FlowDefinition flow, ExecutionContext context, CancellationToken ct)
+        public Task OnFlowStartAsync(FlowDefinition flow, FlowExecutionContext context, CancellationToken ct)
             => throw new InvalidOperationException("boom-start");
 
-        public Task OnBeforeStepAsync(FlowStep step, ExecutionContext context, CancellationToken ct)
+        public Task OnBeforeStepAsync(FlowStep step, FlowExecutionContext context, CancellationToken ct)
             => throw new InvalidOperationException("boom-before");
 
-        public Task OnAfterStepAsync(FlowStep step, StepExecutionResult result, ExecutionContext context, CancellationToken ct)
+        public Task OnAfterStepAsync(FlowStep step, StepExecutionResult result, FlowExecutionContext context, CancellationToken ct)
             => throw new InvalidOperationException("boom-after");
 
-        public Task OnFlowEndAsync(FlowRunResult result, ExecutionContext context, CancellationToken ct)
+        public Task OnFlowEndAsync(FlowRunResult result, FlowExecutionContext context, CancellationToken ct)
             => throw new InvalidOperationException("boom-end");
     }
 

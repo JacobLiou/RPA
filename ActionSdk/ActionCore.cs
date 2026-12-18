@@ -29,6 +29,8 @@ public sealed class ActionRequest
     public int TimeoutMs { get; init; } = 30_000;
     public Dictionary<string, object?> Inputs { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, object?> Variables { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>跨步骤共享状态（引用传递）。键命名：&lt;领域&gt;:&lt;名称&gt;，如 browser:default</summary>
+    public Dictionary<string, object?> SharedState { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public ILogger Logger { get; init; } = NullLogger.Instance;
 }
 

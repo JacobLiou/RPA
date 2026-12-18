@@ -86,7 +86,10 @@ public sealed class ExecutionContext
 {
     public string RunId { get; } = Guid.NewGuid().ToString("N");
     public Dictionary<string, object?> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>跨步骤共享状态（引用传递给 ActionRequest）。键命名：&lt;领域&gt;:&lt;名称&gt;</summary>
+    public Dictionary<string, object?> SharedState { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<StepExecutionResult> StepResults { get; } = [];
+    public List<IExecutionListener> Listeners { get; } = [];
     public int? StartStepIndex { get; init; }
     public string? StartStepId { get; init; }
     public bool StopRequested { get; private set; }
@@ -188,52 +191,104 @@ public sealed class FlowRunner
             ["FlowId"] = definition.FlowId
         });
 
-        _logger.LogInformation("Flow started: {FlowName}, Steps={StepCount}", definition.Name, definition.Steps.Count);
-
-        foreach (var kv in definition.Variables)
+        FlowRunResult? runResult = null;
+        try
         {
-            context.Variables[kv.Key] = VariableResolver.ResolveNode(kv.Value, context.Variables);
-        }
+            _logger.LogInformation("Flow started: {FlowName}, Steps={StepCount}", definition.Name, definition.Steps.Count);
+            await NotifyListenersAsync(context, l => l.OnFlowStartAsync(definition, context, cancellationToken));
 
-        var startIndex = context.StartStepIndex
-            ?? (context.StartStepId is not null
-                ? definition.Steps.FindIndex(s => s.Id == context.StartStepId)
-                : 0);
-        if (startIndex < 0)
-        {
-            _logger.LogError("StartStepId '{StartStepId}' not found in flow steps", context.StartStepId);
-            startIndex = 0;
-        }
-
-        for (var i = startIndex; i < definition.Steps.Count; i++)
-        {
-            if (context.StopRequested || cancellationToken.IsCancellationRequested)
+            foreach (var kv in definition.Variables)
             {
-                _logger.LogInformation("Flow stopped (StopRequested={StopRequested}, Cancelled={Cancelled})",
-                    context.StopRequested, cancellationToken.IsCancellationRequested);
-                break;
+                context.Variables[kv.Key] = VariableResolver.ResolveNode(kv.Value, context.Variables);
             }
 
-            await WaitForStepGateAsync(context, definition.Steps[i].Id, cancellationToken);
-            var shouldStop = await ExecuteStepWithPolicyAsync(definition.Steps[i], context, cancellationToken);
-            if (shouldStop)
+            var startIndex = context.StartStepIndex
+                ?? (context.StartStepId is not null
+                    ? definition.Steps.FindIndex(s => s.Id == context.StartStepId)
+                    : 0);
+            if (startIndex < 0)
             {
-                break;
+                _logger.LogError("StartStepId '{StartStepId}' not found in flow steps", context.StartStepId);
+                startIndex = 0;
+            }
+
+            for (var i = startIndex; i < definition.Steps.Count; i++)
+            {
+                if (context.StopRequested || cancellationToken.IsCancellationRequested)
+                {
+                    _logger.LogInformation("Flow stopped (StopRequested={StopRequested}, Cancelled={Cancelled})",
+                        context.StopRequested, cancellationToken.IsCancellationRequested);
+                    break;
+                }
+
+                await WaitForStepGateAsync(context, definition.Steps[i].Id, cancellationToken);
+                var shouldStop = await ExecuteStepWithPolicyAsync(definition.Steps[i], context, cancellationToken);
+                if (shouldStop)
+                {
+                    break;
+                }
+            }
+
+            var success = context.StepResults.All(s => s.Status is StepStatus.Success or StepStatus.Skipped);
+            _logger.LogInformation("Flow finished: {FlowName}, Success={Success}, TotalSteps={TotalSteps}",
+                definition.Name, success, context.StepResults.Count);
+
+            runResult = new FlowRunResult
+            {
+                RunId = context.RunId,
+                FlowId = definition.FlowId,
+                FlowName = definition.Name,
+                Success = success,
+                Steps = context.StepResults
+            };
+
+            await NotifyListenersAsync(context, l => l.OnFlowEndAsync(runResult, context, cancellationToken));
+            return runResult;
+        }
+        finally
+        {
+            await DisposeSharedStateAsync(context);
+        }
+    }
+
+    private async Task NotifyListenersAsync(ExecutionContext context, Func<IExecutionListener, Task> notify)
+    {
+        foreach (var listener in context.Listeners)
+        {
+            try
+            {
+                await notify(listener);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Listener {Type} failed", listener.GetType().Name);
+            }
+        }
+    }
+
+    private async Task DisposeSharedStateAsync(ExecutionContext context)
+    {
+        foreach (var value in context.SharedState.Values.ToList())
+        {
+            try
+            {
+                switch (value)
+                {
+                    case IAsyncDisposable asyncDisposable:
+                        await asyncDisposable.DisposeAsync();
+                        break;
+                    case IDisposable disposable:
+                        disposable.Dispose();
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "SharedState dispose failed");
             }
         }
 
-        var success = context.StepResults.All(s => s.Status is StepStatus.Success or StepStatus.Skipped);
-        _logger.LogInformation("Flow finished: {FlowName}, Success={Success}, TotalSteps={TotalSteps}",
-            definition.Name, success, context.StepResults.Count);
-
-        return new FlowRunResult
-        {
-            RunId = context.RunId,
-            FlowId = definition.FlowId,
-            FlowName = definition.Name,
-            Success = success,
-            Steps = context.StepResults
-        };
+        context.SharedState.Clear();
     }
 
     private static void ValidateDefinition(FlowDefinition definition)
@@ -316,6 +371,8 @@ public sealed class FlowRunner
             StartedAt = startedAt
         };
 
+        await NotifyListenersAsync(context, l => l.OnBeforeStepAsync(step, context, cancellationToken));
+
         try
         {
             switch (step.Type.ToLowerInvariant())
@@ -363,6 +420,7 @@ public sealed class FlowRunner
 
             context.StepResults.Add(result);
             context.OnStepCompleted?.Invoke(result);
+            await NotifyListenersAsync(context, l => l.OnAfterStepAsync(step, result, context, cancellationToken));
         }
 
         return result;
@@ -393,6 +451,7 @@ public sealed class FlowRunner
                 TimeoutMs = step.TimeoutMs,
                 Inputs = resolvedInputs,
                 Variables = new Dictionary<string, object?>(context.Variables, StringComparer.OrdinalIgnoreCase),
+                SharedState = context.SharedState,
                 Logger = _logger
             },
             timeoutCts.Token);
