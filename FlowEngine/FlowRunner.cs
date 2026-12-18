@@ -16,6 +16,8 @@ public static class ErrorCodes
     public const string VariableNotFound = "VARIABLE_NOT_FOUND";
     public const string ExprParseError = "EXPR_PARSE_ERROR";
     public const string ExprEvalError = "EXPR_EVAL_ERROR";
+    public const string ControlOutsideLoop = "FLOW_CONTROL_OUTSIDE_LOOP";
+    public const string MaxIterations = "FLOW_MAX_ITERATIONS";
 }
 
 public enum StepStatus
@@ -104,7 +106,21 @@ public sealed class ExecutionContext
     public Action<string>? OnBeforeStep { get; set; }
     public Action<string>? OnBreakpointHit { get; set; }
 
+    internal int LoopDepth { get; set; }
+    internal FlowControlSignal PendingControlSignal { get; private set; }
+
     public void RequestStop() => StopRequested = true;
+
+    internal void SetControlSignal(FlowControlSignal signal) => PendingControlSignal = signal;
+
+    internal FlowControlSignal PeekControlSignal() => PendingControlSignal;
+
+    internal FlowControlSignal ConsumeControlSignal()
+    {
+        var signal = PendingControlSignal;
+        PendingControlSignal = FlowControlSignal.None;
+        return signal;
+    }
 }
 
 public static class VariableResolver
@@ -129,7 +145,24 @@ public static class VariableResolver
                 return ResolveInputString(str, variables, evaluator);
             }
 
-            return value.Deserialize<object>();
+            if (value.TryGetValue<bool>(out var b))
+            {
+                return b;
+            }
+
+            if (value.TryGetValue<long>(out var l))
+            {
+                return l;
+            }
+
+            if (value.TryGetValue<double>(out var d))
+            {
+                return d;
+            }
+
+            // 兜底：解包 JsonElement，避免表达式比较时出现 JsonElement == int 失败
+            var raw = value.Deserialize<JsonElement>();
+            return UnwrapJsonElement(raw);
         }
 
         if (node is JsonObject obj)
@@ -210,6 +243,25 @@ public static class VariableResolver
 
             return value?.ToString() ?? string.Empty;
         });
+    }
+
+    internal static object? UnwrapJsonElement(JsonElement element)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.String => element.GetString(),
+            JsonValueKind.Number => element.TryGetInt64(out var l) ? l : element.GetDouble(),
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Null => null,
+            JsonValueKind.Undefined => null,
+            JsonValueKind.Array => element.EnumerateArray().Select(UnwrapJsonElement).ToList(),
+            JsonValueKind.Object => element.EnumerateObject().ToDictionary(
+                p => p.Name,
+                p => UnwrapJsonElement(p.Value),
+                StringComparer.OrdinalIgnoreCase),
+            _ => element.ToString()
+        };
     }
 }
 
@@ -437,6 +489,10 @@ public sealed class FlowRunner
                     await ExecuteForEachAsync(step, context, cancellationToken);
                     result.Status = StepStatus.Success;
                     break;
+                case "while":
+                    await ExecuteWhileAsync(step, context, cancellationToken);
+                    result.Status = StepStatus.Success;
+                    break;
                 case "trycatch":
                     await ExecuteTryCatchAsync(step, context, cancellationToken);
                     result.Status = StepStatus.Success;
@@ -456,7 +512,9 @@ public sealed class FlowRunner
         catch (Exception ex)
         {
             result.Status = StepStatus.Failed;
-            result.ErrorCode = ErrorCodes.ActionFailed;
+            result.ErrorCode = ex.Message.StartsWith(ErrorCodes.MaxIterations, StringComparison.Ordinal)
+                ? ErrorCodes.MaxIterations
+                : ErrorCodes.ActionFailed;
             result.ErrorMessage = ex.Message;
             _logger.LogError(ex, "Step failed: {StepId}", step.Id);
         }
@@ -516,6 +574,28 @@ public sealed class FlowRunner
             return;
         }
 
+        if (actionResult.VariableWrites is not null)
+        {
+            foreach (var write in actionResult.VariableWrites)
+            {
+                context.Variables[write.Key] = write.Value;
+            }
+        }
+
+        if (actionResult.ControlSignal != FlowControlSignal.None)
+        {
+            if (context.LoopDepth <= 0)
+            {
+                stepResult.Status = StepStatus.Failed;
+                stepResult.ErrorCode = ErrorCodes.ControlOutsideLoop;
+                stepResult.ErrorMessage = $"'{actionResult.ControlSignal}' is only valid inside ForEach/While.";
+                stepResult.OutputSnapshot = actionResult.Outputs;
+                return;
+            }
+
+            context.SetControlSignal(actionResult.ControlSignal);
+        }
+
         stepResult.Status = StepStatus.Success;
         stepResult.OutputSnapshot = actionResult.Outputs;
         ApplyOutputs(step, actionResult, context);
@@ -528,24 +608,16 @@ public sealed class FlowRunner
             throw new InvalidOperationException("If step requires inputs.condition.");
         }
 
-        object? condition;
-        // D2: 含 {{ 走插值+真值旧逻辑；否则整体按表达式求值
-        if (conditionNode is JsonValue jsonValue &&
-            jsonValue.TryGetValue<string>(out var conditionText) &&
-            !conditionText.Contains("{{", StringComparison.Ordinal))
-        {
-            condition = _evaluator.Evaluate(conditionText, context.Variables);
-        }
-        else
-        {
-            condition = VariableResolver.ResolveNode(conditionNode, context.Variables, _evaluator);
-        }
-
-        var value = ConvertToBoolean(condition);
+        var value = ConvertToBoolean(EvaluateConditionNode(conditionNode, context.Variables));
         var branch = value ? step.ThenSteps : step.ElseSteps;
 
         foreach (var child in branch)
         {
+            if (context.PeekControlSignal() != FlowControlSignal.None)
+            {
+                break;
+            }
+
             await WaitForStepGateAsync(context, child.Id, cancellationToken);
             var shouldStop = await ExecuteStepWithPolicyAsync(child, context, cancellationToken);
             if (shouldStop)
@@ -563,8 +635,7 @@ public sealed class FlowRunner
         }
 
         var resolved = VariableResolver.ResolveNode(itemsNode, context.Variables, _evaluator);
-        var items = resolved as IEnumerable<object?>;
-        if (items is null)
+        if (resolved is not IEnumerable<object?> items)
         {
             throw new InvalidOperationException("ForEach inputs.items must be array.");
         }
@@ -575,18 +646,125 @@ public sealed class FlowRunner
             variableName = VariableResolver.ResolveNode(itemNameNode, context.Variables, _evaluator)?.ToString() ?? variableName;
         }
 
-        foreach (var item in items)
+        string? indexName = null;
+        if (step.Inputs.TryGetValue("indexName", out var indexNameNode))
         {
-            context.Variables[variableName] = item;
-            foreach (var child in step.BodySteps)
+            indexName = VariableResolver.ResolveNode(indexNameNode, context.Variables, _evaluator)?.ToString();
+            if (string.IsNullOrWhiteSpace(indexName))
             {
-                await WaitForStepGateAsync(context, child.Id, cancellationToken);
-                var shouldStop = await ExecuteStepWithPolicyAsync(child, context, cancellationToken);
-                if (shouldStop)
+                indexName = null;
+            }
+        }
+
+        context.LoopDepth++;
+        try
+        {
+            var index = 0;
+            foreach (var item in items)
+            {
+                context.Variables[variableName] = item;
+                if (indexName is not null)
+                {
+                    context.Variables[indexName] = index;
+                }
+
+                foreach (var child in step.BodySteps)
+                {
+                    await WaitForStepGateAsync(context, child.Id, cancellationToken);
+                    var shouldStop = await ExecuteStepWithPolicyAsync(child, context, cancellationToken);
+                    if (shouldStop)
+                    {
+                        return;
+                    }
+
+                    var signal = context.PeekControlSignal();
+                    if (signal == FlowControlSignal.Break)
+                    {
+                        context.ConsumeControlSignal();
+                        return;
+                    }
+
+                    if (signal == FlowControlSignal.Continue)
+                    {
+                        context.ConsumeControlSignal();
+                        break;
+                    }
+                }
+
+                index++;
+            }
+        }
+        finally
+        {
+            context.LoopDepth--;
+        }
+    }
+
+    private async Task ExecuteWhileAsync(FlowStep step, ExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (!step.Inputs.TryGetValue("condition", out var conditionNode))
+        {
+            throw new InvalidOperationException("While step requires inputs.condition.");
+        }
+
+        var maxIterations = 10_000;
+        if (step.Inputs.TryGetValue("maxIterations", out var maxNode))
+        {
+            var resolvedMax = VariableResolver.ResolveNode(maxNode, context.Variables, _evaluator);
+            maxIterations = Math.Max(1, Convert.ToInt32(resolvedMax));
+        }
+
+        context.LoopDepth++;
+        try
+        {
+            var iterations = 0;
+            while (true)
+            {
+                if (context.StopRequested || cancellationToken.IsCancellationRequested)
                 {
                     return;
                 }
+
+                if (!ConvertToBoolean(EvaluateConditionNode(conditionNode, context.Variables)))
+                {
+                    break;
+                }
+
+                if (iterations >= maxIterations)
+                {
+                    throw new InvalidOperationException(
+                        $"{ErrorCodes.MaxIterations}: While exceeded maxIterations={maxIterations}.");
+                }
+
+                iterations++;
+
+                foreach (var child in step.BodySteps)
+                {
+                    await WaitForStepGateAsync(context, child.Id, cancellationToken);
+                    var shouldStop = await ExecuteStepWithPolicyAsync(child, context, cancellationToken);
+                    if (shouldStop)
+                    {
+                        return;
+                    }
+
+                    var signal = context.PeekControlSignal();
+                    if (signal == FlowControlSignal.Break)
+                    {
+                        context.ConsumeControlSignal();
+                        return;
+                    }
+
+                    if (signal == FlowControlSignal.Continue)
+                    {
+                        context.ConsumeControlSignal();
+                        break;
+                    }
+                }
             }
+        }
+        finally
+        {
+            context.LoopDepth--;
         }
     }
 
@@ -597,6 +775,11 @@ public sealed class FlowRunner
         {
             foreach (var child in step.TrySteps)
             {
+                if (context.PeekControlSignal() != FlowControlSignal.None)
+                {
+                    break;
+                }
+
                 await WaitForStepGateAsync(context, child.Id, cancellationToken);
                 var shouldStop = await ExecuteStepWithPolicyAsync(child, context, cancellationToken);
                 if (shouldStop)
@@ -615,6 +798,11 @@ public sealed class FlowRunner
         {
             foreach (var child in step.CatchSteps)
             {
+                if (context.PeekControlSignal() != FlowControlSignal.None)
+                {
+                    break;
+                }
+
                 await WaitForStepGateAsync(context, child.Id, cancellationToken);
                 var shouldStop = await ExecuteStepWithPolicyAsync(child, context, cancellationToken);
                 if (shouldStop)
@@ -623,6 +811,19 @@ public sealed class FlowRunner
                 }
             }
         }
+    }
+
+    private object? EvaluateConditionNode(JsonNode? conditionNode, IReadOnlyDictionary<string, object?> variables)
+    {
+        // D2: 含 {{ 走插值+真值旧逻辑；否则整体按表达式求值
+        if (conditionNode is JsonValue jsonValue &&
+            jsonValue.TryGetValue<string>(out var conditionText) &&
+            !conditionText.Contains("{{", StringComparison.Ordinal))
+        {
+            return _evaluator.Evaluate(conditionText, variables);
+        }
+
+        return VariableResolver.ResolveNode(conditionNode, variables, _evaluator);
     }
 
     private Dictionary<string, object?> ResolveInputs(

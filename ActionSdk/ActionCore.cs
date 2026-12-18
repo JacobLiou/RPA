@@ -34,10 +34,21 @@ public sealed class ActionRequest
     public ILogger Logger { get; init; } = NullLogger.Instance;
 }
 
+public enum FlowControlSignal
+{
+    None,
+    Break,
+    Continue
+}
+
 public sealed class ActionResult
 {
     public bool Success { get; init; } = true;
     public Dictionary<string, object?> Outputs { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>动作成功后由引擎合并进 context.Variables（直写变量机制）。</summary>
+    public Dictionary<string, object?>? VariableWrites { get; init; }
+    /// <summary>循环控制信号（Break/Continue 动作使用）。</summary>
+    public FlowControlSignal ControlSignal { get; init; } = FlowControlSignal.None;
     public string? ErrorCode { get; init; }
     public string? ErrorMessage { get; init; }
 

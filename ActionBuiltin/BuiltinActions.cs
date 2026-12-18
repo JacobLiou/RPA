@@ -39,10 +39,10 @@ public sealed class SetVariableAction : IActionHandler
     {
         Name = Name,
         DisplayName = "Set Variable",
-        Description = "Set value to output.",
+        Description = "Set a workflow variable (name+value) or emit value via outputs mapping.",
         Inputs =
         [
-            new ActionParameterDefinition { Name = "name", Type = "string", Required = true },
+            new ActionParameterDefinition { Name = "name", Type = "string", Required = false, Description = "Variable name to write directly." },
             new ActionParameterDefinition { Name = "value", Type = "object", Required = false }
         ],
         Outputs = [new ActionParameterDefinition { Name = "value", Type = "object", Required = false }]
@@ -52,7 +52,75 @@ public sealed class SetVariableAction : IActionHandler
     {
         _ = cancellationToken;
         request.Inputs.TryGetValue("value", out var value);
-        return Task.FromResult(ActionResult.Ok(new Dictionary<string, object?> { ["value"] = value }));
+        var outputs = new Dictionary<string, object?> { ["value"] = value };
+
+        // 新写法：name + value 直写变量；旧写法仅靠 outputs 映射，name 可省略。
+        if (request.Inputs.TryGetValue("name", out var nameValue) &&
+            !string.IsNullOrWhiteSpace(nameValue?.ToString()))
+        {
+            var name = nameValue.ToString()!;
+            return Task.FromResult(new ActionResult
+            {
+                Success = true,
+                Outputs = outputs,
+                VariableWrites = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [name] = value
+                }
+            });
+        }
+
+        return Task.FromResult(ActionResult.Ok(outputs));
+    }
+}
+
+[RpaAction("Break")]
+public sealed class BreakAction : IActionHandler
+{
+    public string Name => "Break";
+    public ActionMetadata Metadata => new()
+    {
+        Name = Name,
+        DisplayName = "Break",
+        Description = "Break out of the nearest ForEach/While loop.",
+        Inputs = [],
+        Outputs = []
+    };
+
+    public Task<ActionResult> ExecuteAsync(ActionRequest request, CancellationToken cancellationToken)
+    {
+        _ = request;
+        _ = cancellationToken;
+        return Task.FromResult(new ActionResult
+        {
+            Success = true,
+            ControlSignal = FlowControlSignal.Break
+        });
+    }
+}
+
+[RpaAction("Continue")]
+public sealed class ContinueAction : IActionHandler
+{
+    public string Name => "Continue";
+    public ActionMetadata Metadata => new()
+    {
+        Name = Name,
+        DisplayName = "Continue",
+        Description = "Skip remaining body steps and continue the nearest ForEach/While loop.",
+        Inputs = [],
+        Outputs = []
+    };
+
+    public Task<ActionResult> ExecuteAsync(ActionRequest request, CancellationToken cancellationToken)
+    {
+        _ = request;
+        _ = cancellationToken;
+        return Task.FromResult(new ActionResult
+        {
+            Success = true,
+            ControlSignal = FlowControlSignal.Continue
+        });
     }
 }
 

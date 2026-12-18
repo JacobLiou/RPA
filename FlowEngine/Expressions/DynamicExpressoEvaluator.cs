@@ -111,6 +111,15 @@ public sealed class DynamicExpressoEvaluator : IExpressionEvaluator
             return null;
         }
 
+        if (value is System.Text.Json.JsonElement jsonElement)
+        {
+            value = VariableResolver.UnwrapJsonElement(jsonElement);
+            if (value is null)
+            {
+                return null;
+            }
+        }
+
         if (value is IDictionary<string, object?> dict)
         {
             return ToExpando(dict);
