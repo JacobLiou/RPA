@@ -14,6 +14,8 @@ public static class ErrorCodes
     public const string ActionFailed = "ACTION_FAILED";
     public const string Timeout = "STEP_TIMEOUT";
     public const string VariableNotFound = "VARIABLE_NOT_FOUND";
+    public const string ExprParseError = "EXPR_PARSE_ERROR";
+    public const string ExprEvalError = "EXPR_EVAL_ERROR";
 }
 
 public enum StepStatus
@@ -107,9 +109,13 @@ public sealed class ExecutionContext
 
 public static class VariableResolver
 {
-    private static readonly Regex PlaceholderRegex = new(@"\{\{(?<name>[^{}]+)\}\}", RegexOptions.Compiled);
+    private static readonly Regex PlaceholderRegex = new(@"\{\{(?<expr>[^{}]+)\}\}", RegexOptions.Compiled);
+    private static readonly Regex SimpleIdentifierRegex = new(@"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
 
-    public static object? ResolveNode(JsonNode? node, IReadOnlyDictionary<string, object?> variables)
+    public static object? ResolveNode(
+        JsonNode? node,
+        IReadOnlyDictionary<string, object?> variables,
+        IExpressionEvaluator? evaluator = null)
     {
         if (node is null)
         {
@@ -120,7 +126,7 @@ public static class VariableResolver
         {
             if (value.TryGetValue<string>(out var str))
             {
-                return ResolveString(str, variables);
+                return ResolveInputString(str, variables, evaluator);
             }
 
             return value.Deserialize<object>();
@@ -131,7 +137,7 @@ public static class VariableResolver
             var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             foreach (var kv in obj)
             {
-                result[kv.Key] = ResolveNode(kv.Value, variables);
+                result[kv.Key] = ResolveNode(kv.Value, variables, evaluator);
             }
 
             return result;
@@ -142,7 +148,7 @@ public static class VariableResolver
             var result = new List<object?>();
             foreach (var item in arr)
             {
-                result.Add(ResolveNode(item, variables));
+                result.Add(ResolveNode(item, variables, evaluator));
             }
 
             return result;
@@ -151,14 +157,55 @@ public static class VariableResolver
         return node.Deserialize<object>();
     }
 
-    public static string ResolveString(string input, IReadOnlyDictionary<string, object?> variables)
+    /// <summary>
+    /// 解析动作输入字符串：== 转义为字面 =；= 前缀按表达式求值；否则走插值。
+    /// </summary>
+    public static object? ResolveInputString(
+        string input,
+        IReadOnlyDictionary<string, object?> variables,
+        IExpressionEvaluator? evaluator = null)
+    {
+        if (input.StartsWith("==", StringComparison.Ordinal))
+        {
+            return input[1..];
+        }
+
+        if (input.StartsWith('=') && evaluator is not null)
+        {
+            return evaluator.Evaluate(input[1..].Trim(), variables);
+        }
+
+        return ResolveString(input, variables, evaluator);
+    }
+
+    public static string ResolveString(
+        string input,
+        IReadOnlyDictionary<string, object?> variables,
+        IExpressionEvaluator? evaluator = null)
     {
         return PlaceholderRegex.Replace(input, match =>
         {
-            var name = match.Groups["name"].Value.Trim();
-            if (!variables.TryGetValue(name, out var value))
+            var expr = match.Groups["expr"].Value.Trim();
+
+            if (evaluator is not null)
             {
-                throw new KeyNotFoundException($"{ErrorCodes.VariableNotFound}:{name}");
+                try
+                {
+                    return evaluator.Evaluate(expr, variables)?.ToString() ?? string.Empty;
+                }
+                catch (RpaExpressionException) when (SimpleIdentifierRegex.IsMatch(expr))
+                {
+                    // 回退：简单标识符走变量查找（兼容大小写不敏感字典）
+                }
+                catch (RpaExpressionException)
+                {
+                    throw;
+                }
+            }
+
+            if (!variables.TryGetValue(expr, out var value))
+            {
+                throw new KeyNotFoundException($"{ErrorCodes.VariableNotFound}:{expr}");
             }
 
             return value?.ToString() ?? string.Empty;
@@ -170,11 +217,16 @@ public sealed class FlowRunner
 {
     private readonly ActionRegistry _registry;
     private readonly ILogger<FlowRunner> _logger;
+    private readonly IExpressionEvaluator _evaluator;
 
-    public FlowRunner(ActionRegistry registry, ILogger<FlowRunner>? logger = null)
+    public FlowRunner(
+        ActionRegistry registry,
+        ILogger<FlowRunner>? logger = null,
+        IExpressionEvaluator? evaluator = null)
     {
         _registry = registry;
         _logger = logger ?? NullLoggerFactory.Instance.CreateLogger<FlowRunner>();
+        _evaluator = evaluator ?? new DynamicExpressoEvaluator();
     }
 
     public async Task<FlowRunResult> RunAsync(
@@ -199,7 +251,7 @@ public sealed class FlowRunner
 
             foreach (var kv in definition.Variables)
             {
-                context.Variables[kv.Key] = VariableResolver.ResolveNode(kv.Value, context.Variables);
+                context.Variables[kv.Key] = VariableResolver.ResolveNode(kv.Value, context.Variables, _evaluator);
             }
 
             var startIndex = context.StartStepIndex
@@ -476,7 +528,19 @@ public sealed class FlowRunner
             throw new InvalidOperationException("If step requires inputs.condition.");
         }
 
-        var condition = VariableResolver.ResolveNode(conditionNode, context.Variables);
+        object? condition;
+        // D2: 含 {{ 走插值+真值旧逻辑；否则整体按表达式求值
+        if (conditionNode is JsonValue jsonValue &&
+            jsonValue.TryGetValue<string>(out var conditionText) &&
+            !conditionText.Contains("{{", StringComparison.Ordinal))
+        {
+            condition = _evaluator.Evaluate(conditionText, context.Variables);
+        }
+        else
+        {
+            condition = VariableResolver.ResolveNode(conditionNode, context.Variables, _evaluator);
+        }
+
         var value = ConvertToBoolean(condition);
         var branch = value ? step.ThenSteps : step.ElseSteps;
 
@@ -498,7 +562,7 @@ public sealed class FlowRunner
             throw new InvalidOperationException("ForEach step requires inputs.items.");
         }
 
-        var resolved = VariableResolver.ResolveNode(itemsNode, context.Variables);
+        var resolved = VariableResolver.ResolveNode(itemsNode, context.Variables, _evaluator);
         var items = resolved as IEnumerable<object?>;
         if (items is null)
         {
@@ -508,7 +572,7 @@ public sealed class FlowRunner
         var variableName = "CurrentItem";
         if (step.Inputs.TryGetValue("itemName", out var itemNameNode))
         {
-            variableName = VariableResolver.ResolveNode(itemNameNode, context.Variables)?.ToString() ?? variableName;
+            variableName = VariableResolver.ResolveNode(itemNameNode, context.Variables, _evaluator)?.ToString() ?? variableName;
         }
 
         foreach (var item in items)
@@ -561,14 +625,14 @@ public sealed class FlowRunner
         }
     }
 
-    private static Dictionary<string, object?> ResolveInputs(
+    private Dictionary<string, object?> ResolveInputs(
         Dictionary<string, JsonNode?> inputs,
         Dictionary<string, object?> variables)
     {
         var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in inputs)
         {
-            result[kv.Key] = VariableResolver.ResolveNode(kv.Value, variables);
+            result[kv.Key] = VariableResolver.ResolveNode(kv.Value, variables, _evaluator);
         }
 
         return result;
