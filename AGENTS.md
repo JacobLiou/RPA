@@ -39,7 +39,7 @@ Historical Conversation
 | Need | Go here |
 |---|---|
 | Project entry / how to build | `README.md` |
-| Why this product exists | `docs/intention/` |
+| Why this product exists | `docs/intention/` especially `docs/intention/product-strategy.md` |
 | Product requirements | `docs/prd/` |
 | Execution contract (flow DSL, schema) | `docs/spec/` + `src/Persistence/flow.schema.json` |
 | System boundaries | `docs/architecture/system.md` |
