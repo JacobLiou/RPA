@@ -7,7 +7,7 @@
 | 目录 | 回答的问题 | 入口 |
 |---|---|---|
 | [context/](context/) | 项目是什么、当前基线 | [project-overview.md](context/project-overview.md) |
-| [intention/](intention/) | 为什么做 | [product-strategy.md](intention/product-strategy.md) |
+| [intention/](intention/) | 为什么做、服务谁 | [product-strategy.md](intention/product-strategy.md) · [personas.md](intention/personas.md) |
 | [prd/](prd/) | 产品要什么 | [v0.1.md](prd/v0.1.md) |
 | [spec/](spec/) | 系统必须怎样表现 | [flow-dsl.md](spec/flow-dsl.md) |
 | [architecture/](architecture/) | 模块边界 | [system.md](architecture/system.md) |

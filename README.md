@@ -1,6 +1,6 @@
 # RPA Platform
 
-通用自动化执行平台：用 JSON 流程编排 C# 动作与 Python 脚本，支持编辑、执行、变量传递、日志与报告。
+面向工程师的专业 RPA 平台：工程师构建、调试并发布自动化业务流，操作员在配置完成后运行这些流程。当前代码基线仍是 JSON 流程引擎，支持 C# 动作、Python 脚本、变量传递、日志与报告。
 
 Agent 工作方式见 [AGENTS.md](AGENTS.md)。Cursor 通过 `.cursor/rules/agents-contract.mdc` 在每次会话强制先读该文件。工程知识地图见 [docs/README.md](docs/README.md)。
 
@@ -47,6 +47,8 @@ dotnet run --project src/FlowRunnerCli -- run samples/flow-01-basic.json
 
 | 类型 | 路径 |
 |---|---|
+| 产品战略 | [docs/intention/product-strategy.md](docs/intention/product-strategy.md) |
+| 用户角色 | [docs/intention/personas.md](docs/intention/personas.md) |
 | PRD v0.1 | [docs/prd/v0.1.md](docs/prd/v0.1.md) |
 | 系统架构 | [docs/architecture/system.md](docs/architecture/system.md) |
 | 流程契约 | [docs/spec/flow-dsl.md](docs/spec/flow-dsl.md) |
