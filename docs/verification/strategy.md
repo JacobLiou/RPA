@@ -13,6 +13,8 @@ dotnet test tests/Tests.csproj
 2. Sprint tests for SharedState, listeners, expressions, loops, InvokeFlow
 3. Sample E2E: `samples/flow-01` … `flow-04` via schema load + `FlowRunner`
 
+Product acceptance for Real RPA and Operable: [acceptance.md](acceptance.md).
+
 ## Done means
 
 - Build succeeds

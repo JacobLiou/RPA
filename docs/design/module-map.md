@@ -1,13 +1,29 @@
 # Implementation module map
 
+当前代码与目标架构的对照。目标边界以 [`docs/architecture/system.md`](../architecture/system.md) 为准。
+
 | Path | Design notes |
 |---|---|
 | `src/FlowEngine/FlowRunner.cs` | Execution loop, retry/timeout, If/ForEach/While/TryCatch/InvokeFlow |
 | `src/FlowEngine/Expressions/` | DynamicExpresso evaluator |
-| `src/FlowEngine/Listeners/` | `IExecutionListener` |
+| `src/FlowEngine/Listeners/` | `IExecutionListener`；目标报告挂接点 |
 | `src/ActionSdk/ActionCore.cs` | `IActionHandler`, `ActionRequest.SharedState` |
-| `src/Persistence/flow.schema.json` | Persistence contract |
+| `src/Persistence/flow.schema.json` | Persistence contract；实现前需补齐 InvokeFlow 与 selector 对象 |
+| `src/Persistence/FlowPersistence.cs` | Flow JSON + JSON/Markdown reports |
+| `src/FlowDesigner` | 演进为 Studio |
+| `src/FlowRunnerGUI` | 收敛为操作员 Runner |
+| `src/FlowRunnerCli` | 无人值守宿主；目标增加 `run-package` |
+| `src/Runtime` | 目标组合根，尚未创建 |
+| `src/ActionBrowser` | 目标 Playwright 包，尚未创建 |
+| `src/ActionData` | 目标表格包，尚未创建 |
+| `src/ActionDesktop` | 目标 FlaUI 包，尚未创建 |
 | `samples/` | Golden example flows |
 | `tests/` | Unit + sample E2E |
 
-v0.2 engine contracts: [`decisions/ADR-0001-v0.2-engine-contracts.md`](../../decisions/ADR-0001-v0.2-engine-contracts.md)
+决策：
+
+- [`ADR-0001`](../../decisions/ADR-0001-v0.2-engine-contracts.md) 引擎契约
+- [`ADR-0002`](../../decisions/ADR-0002-studio-runtime-runner.md) 产品面
+- [`ADR-0003`](../../decisions/ADR-0003-flow-package-contract.md) 目录包
+- [`ADR-0004`](../../decisions/ADR-0004-action-packs-and-selectors.md) 动作包与选择器
+- [`ADR-0005`](../../decisions/ADR-0005-step-diagnostics-and-reports.md) 诊断与报告

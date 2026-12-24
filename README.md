@@ -49,8 +49,11 @@ dotnet run --project src/FlowRunnerCli -- run samples/flow-01-basic.json
 |---|---|
 | 产品战略 | [docs/intention/product-strategy.md](docs/intention/product-strategy.md) |
 | 用户角色 | [docs/intention/personas.md](docs/intention/personas.md) |
+| 标杆业务流 | [docs/prd/benchmark-flows.md](docs/prd/benchmark-flows.md) |
+| 验收标准 | [docs/prd/acceptance.md](docs/prd/acceptance.md) |
 | PRD v0.1 | [docs/prd/v0.1.md](docs/prd/v0.1.md) |
 | 系统架构 | [docs/architecture/system.md](docs/architecture/system.md) |
+| 架构决策 | [decisions/ADR-0002-studio-runtime-runner.md](decisions/ADR-0002-studio-runtime-runner.md) |
 | 流程契约 | [docs/spec/flow-dsl.md](docs/spec/flow-dsl.md) |
 | v0.2 决策 | [decisions/ADR-0001-v0.2-engine-contracts.md](decisions/ADR-0001-v0.2-engine-contracts.md) |
 | v0.2 任务 | [tasks/v0.2-backlog.md](tasks/v0.2-backlog.md) |

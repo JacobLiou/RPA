@@ -40,15 +40,15 @@ Historical Conversation
 |---|---|
 | Project entry / how to build | `README.md` |
 | Why this product exists | `docs/intention/` especially `docs/intention/product-strategy.md` and `docs/intention/personas.md` |
-| Product requirements | `docs/prd/` |
+| Product requirements | `docs/prd/` especially `docs/prd/benchmark-flows.md` and `docs/prd/acceptance.md` |
 | Execution contract (flow DSL, schema) | `docs/spec/` + `src/Persistence/flow.schema.json` |
-| System boundaries | `docs/architecture/system.md` |
+| System boundaries | `docs/architecture/system.md` plus `docs/architecture/runtime.md`, `studio.md`, `runner.md`, `action-packs.md`, `flow-package.md`, `credentials.md`, `reports.md` |
 | Competitive / landscape analysis | `docs/architecture/landscape-analysis.md` |
 | Implementation design | `docs/design/` |
 | Durable decisions | `decisions/` |
 | Change intent / backlog | `tasks/` |
 | Domain / tech / references | `knowledge/` |
-| How to prove correctness | `docs/verification/` + `tests/` |
+| How to prove correctness | `docs/verification/` especially `docs/verification/acceptance.md` + `tests/` |
 | Sample flows | `samples/` |
 | Current plan / session state | `.agent/` |
 
