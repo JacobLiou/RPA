@@ -1,0 +1,5 @@
+# Intention
+
+Why this product exists and what it will not do.
+
+- [brainstorm.md](brainstorm.md) — early product framing vs UiPath / Power Automate / Robot Framework

@@ -1,1 +1,54 @@
-# RPA
+# RPA Platform
+
+通用自动化执行平台：用 JSON 流程编排 C# 动作与 Python 脚本，支持编辑、执行、变量传递、日志与报告。
+
+Agent 工作方式见 [AGENTS.md](AGENTS.md)。Cursor 通过 `.cursor/rules/agents-contract.mdc` 在每次会话强制先读该文件。工程知识地图见 [docs/README.md](docs/README.md)。
+
+## 当前能力
+
+- 流程引擎：顺序 / If / ForEach / While / TryCatch / InvokeFlow
+- 表达式：`{{Var}}` 插值、If 条件表达式、输入 `=` 求值
+- 动作：文件、HTTP、断言、延时、进程、SetVariable、Break/Continue、RunScript
+- 宿主：CLI、WPF 设计器、WPF 运行器
+- 调试：断点、单步、步骤快照
+
+## 仓库结构
+
+```text
+AGENTS.md          Agent 操作契约与上下文路由
+docs/              意图 / PRD / 规格 / 架构 / 设计 / 验证
+decisions/         ADR
+tasks/             版本任务与未完项
+src/               实现
+tests/             可执行验证
+samples/           示例流程与脚本
+knowledge/         辅助知识
+.agent/            运行期上下文（不入库）
+```
+
+## 构建与测试
+
+需要 .NET 9 SDK。脚本样例需要本机 `python`。
+
+```powershell
+dotnet build RpaPlatform.sln
+dotnet test tests/Tests.csproj
+```
+
+运行示例：
+
+```powershell
+dotnet run --project src/FlowRunnerCli -- run samples/flow-01-basic.json
+```
+
+打开 `RpaPlatform.sln` 可启动 `FlowDesigner` 或 `FlowRunnerGUI`。
+
+## 文档入口
+
+| 类型 | 路径 |
+|---|---|
+| PRD v0.1 | [docs/prd/v0.1.md](docs/prd/v0.1.md) |
+| 系统架构 | [docs/architecture/system.md](docs/architecture/system.md) |
+| 流程契约 | [docs/spec/flow-dsl.md](docs/spec/flow-dsl.md) |
+| v0.2 决策 | [decisions/ADR-0001-v0.2-engine-contracts.md](decisions/ADR-0001-v0.2-engine-contracts.md) |
+| v0.2 任务 | [tasks/v0.2-backlog.md](tasks/v0.2-backlog.md) |

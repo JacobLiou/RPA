@@ -363,3 +363,11 @@ MigrationBackup/
 FodyWeavers.xsd
 /demo-output
 /run-reports
+
+# AI-native ephemeral agent context (keep directory placeholders)
+.agent/memory/**
+.agent/plans/**
+.agent/sessions/**
+.agent/traces/**
+.agent/state/**
+!.agent/**/.gitkeep

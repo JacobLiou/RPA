@@ -371,7 +371,7 @@ public sealed class UnitTests
     [Fact]
     public async Task E2E_SampleFlows_RunSuccessfully()
     {
-        var schema = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Persistence", "flow.schema.json"));
+        var schema = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "src", "Persistence", "flow.schema.json"));
         var repo = new FlowJsonRepository(schema);
         var registry = new ActionRegistry();
         registry.RegisterFromAssembly(typeof(DelayAction).Assembly);
@@ -379,10 +379,10 @@ public sealed class UnitTests
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var flows = new[]
         {
-            "Samples/flow-01-basic.json",
-            "Samples/flow-02-if.json",
-            "Samples/flow-03-foreach.json",
-            "Samples/flow-04-trycatch.json"
+            "samples/flow-01-basic.json",
+            "samples/flow-02-if.json",
+            "samples/flow-03-foreach.json",
+            "samples/flow-04-trycatch.json"
         };
 
         foreach (var relativePath in flows)
@@ -422,7 +422,7 @@ public sealed class UnitTests
 
     private static string CopySchemaTo(string targetDir)
     {
-        var source = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Persistence", "flow.schema.json"));
+        var source = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "src", "Persistence", "flow.schema.json"));
         var destination = Path.Combine(targetDir, "flow.schema.json");
         File.Copy(source, destination, true);
         return destination;

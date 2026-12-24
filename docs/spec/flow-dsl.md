@@ -1,0 +1,33 @@
+# Flow DSL contract
+
+Canonical schema: [`src/Persistence/flow.schema.json`](../../src/Persistence/flow.schema.json)
+
+## Flow document
+
+Required fields: `flowId`, `name`, `version`, `steps`.
+
+Optional: `variables` object.
+
+## Step types currently executed by the engine
+
+| type | Role |
+|---|---|
+| `CallMethod` (default) | Invoke registered `IActionHandler` by `action` |
+| `If` | `inputs.condition` then `thenSteps` / `elseSteps` |
+| `ForEach` | `inputs.items`, optional `itemName` / `indexName`, `bodySteps` |
+| `While` | `inputs.condition`, optional `maxIterations`, `bodySteps` |
+| `TryCatch` | `trySteps` / `catchSteps` |
+| `InvokeFlow` | `inputs.flowPath`, optional `inputs.variables`, `outputs` map child vars to parent |
+
+## Binding
+
+- Constant JSON values
+- `{{Var}}` interpolation
+- Input strings starting with `=` are evaluated as expressions
+- `==` prefix escapes a literal `=`
+
+## Step policy
+
+- `timeoutMs`, `retry`, `onError` (`Stop` / `Continue`)
+
+Schema file is the load/save gate used by `FlowJsonRepository`. If engine behavior and schema diverge, treat schema as the persistence contract and update both together.

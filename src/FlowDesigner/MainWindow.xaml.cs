@@ -89,7 +89,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void LoadFlow_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "Flow JSON|*.json|All|*.*", InitialDirectory = IOPath.Combine(Directory.GetCurrentDirectory(), "Samples") };
+        var dlg = new OpenFileDialog { Filter = "Flow JSON|*.json|All|*.*", InitialDirectory = IOPath.Combine(Directory.GetCurrentDirectory(), "samples") };
         if (dlg.ShowDialog() != true) return;
         try
         {

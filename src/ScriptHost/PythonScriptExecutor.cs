@@ -84,7 +84,7 @@ public sealed class PythonScriptExecutor
         var rootName = Path.GetFileName(_allowedRootDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var segments = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
-        // Avoid double-prefix paths such as "<allowedRoot>/Samples/..." when allowedRoot already ends with "Samples".
+        // Avoid double-prefix paths such as "<allowedRoot>/samples/..." when allowedRoot already ends with "samples".
         if (segments.Length > 1 && segments[0].Equals(rootName, StringComparison.OrdinalIgnoreCase))
         {
             normalized = string.Join('/', segments.Skip(1));

@@ -13,7 +13,7 @@
       "type": "CallMethod",
       "action": "RunScript",
       "inputs": {
-        "scriptPath": "Samples/scripts/add_numbers.py"
+        "scriptPath": "samples/scripts/add_numbers.py"
       },
       "outputs": {
         "sum": "SumResult"

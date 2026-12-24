@@ -1,0 +1,16 @@
+---
+description: Force the agent to start from AGENTS.md as the context router
+alwaysApply: true
+---
+
+# Start from AGENTS.md
+
+Before searching the repo or reading scattered Markdown:
+
+1. Read `AGENTS.md`.
+2. Follow its authority order and context router.
+3. Open only the documents the current task needs (`docs/prd`, `docs/spec`, `docs/architecture`, `decisions`, `tasks`, `src`, `tests`).
+
+Do not treat leftover notes, historical task cards, or random root Markdown as canonical truth when `AGENTS.md` already points to a better source.
+
+Current human instruction still outranks `AGENTS.md`.

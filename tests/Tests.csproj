@@ -19,11 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
-    <ProjectReference Include="..\ActionSdk\ActionSdk.csproj" />
-    <ProjectReference Include="..\ActionBuiltin\ActionBuiltin.csproj" />
-    <ProjectReference Include="..\ScriptHost\ScriptHost.csproj" />
-    <ProjectReference Include="..\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\src\FlowEngine\FlowEngine.csproj" />
+    <ProjectReference Include="..\src\ActionSdk\ActionSdk.csproj" />
+    <ProjectReference Include="..\src\ActionBuiltin\ActionBuiltin.csproj" />
+    <ProjectReference Include="..\src\ScriptHost\ScriptHost.csproj" />
+    <ProjectReference Include="..\src\Persistence\Persistence.csproj" />
   </ItemGroup>
 
 </Project>

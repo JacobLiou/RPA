@@ -75,7 +75,7 @@
       "type": "CallMethod",
       "action": "RunScript",
       "inputs": {
-        "scriptPath": "Samples/scripts/process_response.py"
+        "scriptPath": "samples/scripts/process_response.py"
       },
       "outputs": {
         "statusOk": "IsOk",
