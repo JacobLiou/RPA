@@ -1,22 +1,18 @@
 using System.IO;
-using ActionSdk;
 using FlowEngine;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Persistence;
-using ScriptHost;
+using Runtime;
 using FlowExecutionContext = FlowEngine.ExecutionContext;
 
 namespace FlowRunnerGUI.Services;
 
-public sealed class FlowExecutionService
+public sealed class FlowExecutionService : IDisposable
 {
-    private readonly string _pythonCommand;
-    private readonly ILoggerFactory _loggerFactory;
-    private readonly FlowJsonRepository _repository;
+    private readonly RuntimeHost _runtime;
 
-    public FlowExecutionContext? CurrentContext { get; private set; }
+    public FlowExecutionContext? CurrentContext => _runtime.CurrentContext;
 
     public FlowExecutionService(ILoggerFactory? loggerFactory = null)
     {
@@ -25,10 +21,13 @@ public sealed class FlowExecutionService
             .AddJsonFile("appsettings.json", optional: true)
             .Build();
 
-        _pythonCommand = configuration["Script:PythonCommand"] ?? "python";
-        _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
-        var schemaPath = Path.Combine(AppContext.BaseDirectory, "flow.schema.json");
-        _repository = new FlowJsonRepository(schemaPath, _loggerFactory.CreateLogger<FlowJsonRepository>());
+        _runtime = new RuntimeHost(new RuntimeOptions
+        {
+            SchemaPath = Path.Combine(AppContext.BaseDirectory, "flow.schema.json"),
+            PythonCommand = configuration["Script:PythonCommand"] ?? "python",
+            ScriptRoot = Directory.GetCurrentDirectory(),
+            LoggerFactory = loggerFactory ?? NullLoggerFactory.Instance
+        });
     }
 
     public async Task<FlowRunResult> RunAsync(
@@ -42,31 +41,19 @@ public sealed class FlowExecutionService
         Action<string>? onBreakpointHit = null,
         CancellationToken cancellationToken = default)
     {
-        var registry = new ActionRegistry();
-        registry.RegisterFromAssembly(typeof(ActionBuiltin.DelayAction).Assembly);
-        registry.Register(new RunScriptAction(new PythonScriptExecutor(
-            _pythonCommand, rootDirectory, _loggerFactory.CreateLogger<PythonScriptExecutor>())));
-
-        var context = new FlowExecutionContext
+        var run = await _runtime.RunAsync(definition, new RuntimeRunRequest
         {
             StartStepId = startStepId,
+            StepMode = stepMode,
+            CheckBreakpoint = checkBreakpoint,
+            OnBeforeStep = onBeforeStep,
+            OnBreakpointHit = onBreakpointHit,
             OnStepCompleted = onStepCompleted,
-            FlowLoader = async (path, ct) => await _repository.LoadAsync(path, ct)
-        };
-        context.StepMode = stepMode;
-        context.CheckBreakpoint = checkBreakpoint;
-        context.OnBeforeStep = onBeforeStep;
-        context.OnBreakpointHit = onBreakpointHit;
-        CurrentContext = context;
+            ScriptRoot = rootDirectory
+        }, cancellationToken);
 
-        try
-        {
-            var runner = new FlowRunner(registry, _loggerFactory.CreateLogger<FlowRunner>());
-            return await runner.RunAsync(definition, context, cancellationToken);
-        }
-        finally
-        {
-            CurrentContext = null;
-        }
+        return run.Result;
     }
+
+    public void Dispose() => _runtime.Dispose();
 }

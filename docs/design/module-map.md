@@ -15,7 +15,8 @@
 | `src/FlowDesigner` | 演进为 Studio |
 | `src/FlowRunnerGUI` | 收敛为操作员 Runner |
 | `src/FlowRunnerCli` | 无人值守宿主；目标增加 `run-package` |
-| `src/Runtime` | 目标组合根，尚未创建 |
+| `src/Runtime/RuntimeHost.cs` | 三宿主共用组合根：注册动作、加载 flow/包、注入 FlowLoader、写报告 |
+| `src/Persistence/FlowPackage.cs` | 目录包 manifest 加载与运行参数合并 |
 | `src/ActionBrowser` | 目标 Playwright 包，尚未创建 |
 | `src/ActionData` | 目标表格包，尚未创建 |
 | `src/ActionDesktop` | 目标 FlaUI 包，尚未创建 |

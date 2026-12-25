@@ -10,6 +10,7 @@
 - Acceptance: [docs/prd/acceptance.md](../prd/acceptance.md)
 - Architecture: [docs/architecture/system.md](../architecture/system.md)
 - Contract status: schema, SecretString/sanitization, and Studio identity save are in place
-- Next planning step: Runtime composition root, then ActionBrowser for BF-1
+- Runtime: `src/Runtime` 已被 CLI / Designer / GUI 共用
+- Next planning step: ActionBrowser for BF-1
 
 Canonical code lives in `src/`. Executable evidence lives in `tests/`. Sample flows live in `samples/`.

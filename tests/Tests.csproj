@@ -25,6 +25,7 @@
     <ProjectReference Include="..\src\ScriptHost\ScriptHost.csproj" />
     <ProjectReference Include="..\src\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\src\FlowDesigner\FlowDesigner.csproj" />
+    <ProjectReference Include="..\src\Runtime\Runtime.csproj" />
   </ItemGroup>
 
 </Project>

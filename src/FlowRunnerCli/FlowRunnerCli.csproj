@@ -6,6 +6,7 @@
     <ProjectReference Include="..\ActionBuiltin\ActionBuiltin.csproj" />
     <ProjectReference Include="..\ScriptHost\ScriptHost.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\Runtime\Runtime.csproj" />
   </ItemGroup>
 
   <ItemGroup>

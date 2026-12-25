@@ -1,10 +1,6 @@
-using ActionSdk;
-using FlowEngine;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using Persistence;
-using ScriptHost;
-using FlowExecutionContext = FlowEngine.ExecutionContext;
+using Runtime;
 
 var configuration = new ConfigurationBuilder()
     .SetBasePath(AppContext.BaseDirectory)
@@ -22,7 +18,7 @@ var logger = loggerFactory.CreateLogger("FlowRunnerCli");
 
 if (args.Length == 0)
 {
-    Console.WriteLine("Usage: run <flowPath> [--start-index N] [--report-dir dir]");
+    Console.WriteLine("Usage: run <flowPath> [--start-index N] [--report-dir dir] [--param key=value]");
     return 1;
 }
 
@@ -42,35 +38,32 @@ if (args.Length < 2)
 var flowPath = args[1];
 var startIndex = ParseStartIndex(args);
 var reportDir = ParseReportDir(args) ?? Path.Combine(Directory.GetCurrentDirectory(), "run-reports");
+var parameters = ParseParameters(args);
 
-var schemaPath = Path.Combine(AppContext.BaseDirectory, "flow.schema.json");
-var repository = new FlowJsonRepository(schemaPath, loggerFactory.CreateLogger<FlowJsonRepository>());
-var flow = await repository.LoadAsync(flowPath);
-
-var registry = new ActionRegistry();
-registry.RegisterFromAssembly(typeof(ActionBuiltin.DelayAction).Assembly);
 var allowedRootDir = configuration["Script:AllowedRootDirectory"] ?? Directory.GetCurrentDirectory();
 var pythonCommand = configuration["Script:PythonCommand"] ?? "python";
-registry.Register(new RunScriptAction(new PythonScriptExecutor(pythonCommand, allowedRootDir,
-    loggerFactory.CreateLogger<PythonScriptExecutor>())));
 
-var runner = new FlowRunner(registry, loggerFactory.CreateLogger<FlowRunner>());
-var context = new FlowExecutionContext
+using var runtime = new RuntimeHost(new RuntimeOptions
+{
+    SchemaPath = Path.Combine(AppContext.BaseDirectory, "flow.schema.json"),
+    PythonCommand = pythonCommand,
+    ScriptRoot = allowedRootDir,
+    LoggerFactory = loggerFactory
+});
+
+var flow = await runtime.LoadFlowAsync(flowPath);
+var run = await runtime.RunAsync(flow, new RuntimeRunRequest
 {
     StartStepIndex = startIndex,
-    FlowLoader = async (p, ct) => await repository.LoadAsync(p, ct)
-};
-var runResult = await runner.RunAsync(flow, context);
+    Parameters = parameters.Count == 0 ? null : parameters,
+    ReportDirectory = reportDir
+});
 
-var reportWriter = new RunReportWriter(loggerFactory.CreateLogger<RunReportWriter>());
-var jsonPath = await reportWriter.WriteJsonAsync(runResult, reportDir);
-var mdPath = await reportWriter.WriteMarkdownAsync(runResult, reportDir);
+logger.LogInformation("RunId: {RunId}, Success: {Success}", run.Result.RunId, run.Result.Success);
+logger.LogInformation("JSON report: {JsonPath}", run.JsonReportPath);
+logger.LogInformation("Markdown report: {MdPath}", run.MarkdownReportPath);
 
-logger.LogInformation("RunId: {RunId}, Success: {Success}", runResult.RunId, runResult.Success);
-logger.LogInformation("JSON report: {JsonPath}", jsonPath);
-logger.LogInformation("Markdown report: {MdPath}", mdPath);
-
-return runResult.Success ? 0 : 2;
+return run.Result.Success ? 0 : 2;
 
 static int? ParseStartIndex(string[] args)
 {
@@ -96,4 +89,27 @@ static string? ParseReportDir(string[] args)
     }
 
     return null;
+}
+
+static Dictionary<string, object?> ParseParameters(string[] args)
+{
+    var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+    for (var i = 0; i < args.Length - 1; i++)
+    {
+        if (args[i] != "--param")
+        {
+            continue;
+        }
+
+        var raw = args[i + 1];
+        var separator = raw.IndexOf('=');
+        if (separator <= 0)
+        {
+            continue;
+        }
+
+        values[raw[..separator]] = raw[(separator + 1)..];
+    }
+
+    return values;
 }

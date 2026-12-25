@@ -1,7 +1,7 @@
 # System architecture
 
-状态：目标架构已确认。当前代码仍是引擎层实现，目标模块尚未全部落地。  
-日期：2026-12-24  
+状态：目标架构已确认。Runtime 组合根已落地；浏览器 / 数据 / 桌面动作包尚未创建。  
+日期：2026-12-25  
 服务对象：[benchmark-flows.md](../prd/benchmark-flows.md)、[acceptance.md](../prd/acceptance.md)
 
 ## 1. 目标
@@ -47,7 +47,7 @@ ActionSdk  ActionBuiltin ActionBrowser ActionDesktop ActionData
 |---|---|---|
 | `src/ActionSdk` | 动作契约、元数据、注册表、`SecretString`；后续插件加载 | 契约、注册表与 `SecretString` 已落地 |
 | `src/FlowEngine` | DSL、表达式、控制流、调试门闩、快照、诊断字段 | 引擎可用；快照已脱敏；诊断附件未加 |
-| `src/Runtime` | 三宿主共用组合根 | 尚未创建 |
+| `src/Runtime` | 三宿主共用组合根 | 已创建；CLI / Designer / GUI 均通过 RuntimeHost 执行 |
 | `src/ActionBuiltin` | 文件、HTTP、断言、变量、进程 | 已有 |
 | `src/ActionBrowser` | Playwright，服务 BF-1 | 尚未创建 |
 | `src/ActionDesktop` | FlaUI UIA3，服务 BF-3 | 尚未创建 |
@@ -114,7 +114,7 @@ Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。当前调
 架构确认后的实现顺序，供任务重排使用：
 
 1. 契约修复：schema、`SecretString`、快照脱敏（已完成）
-2. Runtime 组合根 + 目录包加载
+2. Runtime 组合根 + 目录包加载（Runtime 已抽出；CLI 仍以 `run <flow>` 为主）
 3. ActionBrowser，打通 BF-1
 4. ActionData，打通 BF-2
 5. ActionDesktop，打通 BF-3

@@ -1,6 +1,6 @@
 # Runtime architecture
 
-Runtime 是 Studio、Runner、CLI 共用的执行组合根。目标项目：`src/Runtime`。当前三个宿主各自注册动作、各自注入 `FlowLoader`，尚未抽出该层。
+Runtime 是 Studio、Runner、CLI 共用的执行组合根。项目：`src/Runtime`。三个宿主通过 `RuntimeHost` 注册动作、注入 `FlowLoader` 并执行流程。
 
 ## 职责
 
@@ -52,5 +52,5 @@ RuntimeHost.RunAsync(loadResult, runParameters, debugOptions?)
 ## 与现有代码的衔接
 
 - 引擎继续不引用 Persistence。`FlowLoader` 由 Runtime 注入，内部再调用 Persistence。
-- 当前 CLI / GUI / Designer 的重复注册逻辑，目标上收口到 Runtime。
-- Designer 运行路径目前未注入 `FlowLoader`，`InvokeFlow` 会失败。抽出 Runtime 时一并修掉。
+- CLI / GUI / Designer 的动作注册与 `FlowLoader` 已收口到 Runtime。
+- Designer 运行路径已注入 `FlowLoader`，`InvokeFlow` 可在 Studio 运行。

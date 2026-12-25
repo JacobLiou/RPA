@@ -10,13 +10,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Shapes;
 using IOPath = System.IO.Path;
-using ActionBuiltin;
-using ActionSdk;
 using FlowEngine;
 using Microsoft.Win32;
 using Persistence;
-using ScriptHost;
-using FlowExecutionContext = FlowEngine.ExecutionContext;
+using Runtime;
 
 namespace FlowDesigner;
 
@@ -26,8 +23,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private const double NodeHeight = 88;
 
     private readonly JsonSerializerOptions _jsonOptions;
-    private readonly ActionRegistry _actionRegistry;
-    private readonly FlowRunner _runner;
+    private readonly RuntimeHost _runtime;
     private string? _currentFlowPath;
     private FlowDefinition? _loadedFlow;
     private GraphNodeViewModel? _selectedNode;
@@ -49,10 +45,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
         _jsonOptions.Converters.Add(new JsonStringEnumConverter());
 
-        _actionRegistry = new ActionRegistry();
-        _actionRegistry.RegisterFromAssembly(typeof(DelayAction).Assembly);
-        _actionRegistry.Register(new RunScriptAction(new PythonScriptExecutor("python", Directory.GetCurrentDirectory())));
-        _runner = new FlowRunner(_actionRegistry);
+        _runtime = new RuntimeHost(new RuntimeOptions
+        {
+            SchemaPath = IOPath.Combine(AppContext.BaseDirectory, "flow.schema.json"),
+            PythonCommand = "python",
+            ScriptRoot = Directory.GetCurrentDirectory()
+        });
 
         Nodes = [];
         Edges = [];
@@ -128,12 +126,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             var flow = FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow);
-            var result = await _runner.RunAsync(flow, new FlowExecutionContext());
-            var w = new RunReportWriter();
             var dir = IOPath.Combine(Directory.GetCurrentDirectory(), "designer-reports");
-            var jr = await w.WriteJsonAsync(result, dir);
-            var mr = await w.WriteMarkdownAsync(result, dir);
-            var lines = new List<string> { $"RunId: {result.RunId}", $"Success: {result.Success}", $"Steps: {result.Steps.Count}", $"JSON: {jr}", $"MD: {mr}", "" };
+            var run = await _runtime.RunAsync(flow, new RuntimeRunRequest { ReportDirectory = dir });
+            var result = run.Result;
+            var lines = new List<string> { $"RunId: {result.RunId}", $"Success: {result.Success}", $"Steps: {result.Steps.Count}", $"JSON: {run.JsonReportPath}", $"MD: {run.MarkdownReportPath}", "" };
             lines.AddRange(result.Steps.Select(s => $"{s.StepId} | {s.Status} | {s.DurationMs}ms | {s.ErrorMessage}"));
             RunLogTextBox.Text = string.Join(Environment.NewLine, lines);
             RenderFlowJson(flow);
