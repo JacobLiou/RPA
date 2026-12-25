@@ -80,6 +80,7 @@ public sealed class StepExecutionResult
     public Dictionary<string, object?> VariableSnapshot { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string? ErrorCode { get; set; }
     public string? ErrorMessage { get; set; }
+    public Dictionary<string, object?> Diagnostics { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset EndedAt { get; set; }
 }
@@ -227,11 +228,7 @@ public static class VariableResolver
 
         if (TryGetSinglePlaceholder(input, out var placeholder))
         {
-            var resolved = ResolvePlaceholderValue(placeholder, variables, evaluator);
-            if (resolved is ActionSdk.SecretString)
-            {
-                return resolved;
-            }
+            return ResolvePlaceholderValue(placeholder, variables, evaluator);
         }
 
         return ResolveString(input, variables, evaluator);
@@ -660,6 +657,8 @@ public sealed class FlowRunner
             stepResult.Status = StepStatus.Failed;
             stepResult.ErrorCode = actionResult.ErrorCode ?? ErrorCodes.ActionFailed;
             stepResult.ErrorMessage = actionResult.ErrorMessage ?? "Action failed.";
+            stepResult.OutputSnapshot = actionResult.Outputs;
+            stepResult.Diagnostics = actionResult.Diagnostics;
             return;
         }
 

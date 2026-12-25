@@ -1,0 +1,190 @@
+{
+  "flowId": "bf1_web_invoice",
+  "name": "BF-1 Web Invoice Query",
+  "version": "1.0.0",
+  "variables": {
+    "SiteUrl": "samples/bf1/site/index.html",
+    "UserName": "ada",
+    "Password": "demo-pass",
+    "Query": "Ada",
+    "StatusFilter": "open",
+    "ExportPath": "demo-output/bf1-result.json",
+    "Headless": true
+  },
+  "steps": [
+    {
+      "id": "open_browser",
+      "name": "Open browser",
+      "type": "CallMethod",
+      "action": "BrowserOpen",
+      "inputs": {
+        "headless": "{{Headless}}",
+        "channel": "msedge"
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "goto_login",
+      "name": "Open login page",
+      "type": "CallMethod",
+      "action": "WebNavigate",
+      "inputs": {
+        "url": "{{SiteUrl}}"
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "type_user",
+      "name": "Type username",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#username" },
+        "text": "{{UserName}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "type_password",
+      "name": "Type password",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#password" },
+        "text": "{{Password}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_login",
+      "name": "Submit login",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": {
+        "selector": { "by": "css", "value": "#login" }
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "wait_query",
+      "name": "Wait for query page",
+      "type": "CallMethod",
+      "action": "WebWaitFor",
+      "inputs": {
+        "selector": { "by": "css", "value": "#query", "timeoutMs": 10000 }
+      },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "type_query",
+      "name": "Type query",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#query" },
+        "text": "{{Query}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "select_status",
+      "name": "Select status",
+      "type": "CallMethod",
+      "action": "WebSelect",
+      "inputs": {
+        "selector": { "by": "css", "value": "#status-filter" },
+        "value": "{{StatusFilter}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_search",
+      "name": "Search",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": {
+        "selector": { "by": "css", "value": "#search" }
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "wait_results",
+      "name": "Wait for results",
+      "type": "CallMethod",
+      "action": "WebWaitFor",
+      "inputs": {
+        "selector": { "by": "css", "value": "#results tbody tr", "timeoutMs": 10000 }
+      },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "read_status",
+      "name": "Read status",
+      "type": "CallMethod",
+      "action": "WebGetText",
+      "inputs": {
+        "selector": { "by": "css", "value": "#status" }
+      },
+      "outputs": {
+        "text": "ResultStatus"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "extract_table",
+      "name": "Extract result table",
+      "type": "CallMethod",
+      "action": "WebExtractTable",
+      "inputs": {
+        "selector": { "by": "css", "value": "#results" }
+      },
+      "outputs": {
+        "rows": "ResultRows"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "screenshot",
+      "name": "Capture results",
+      "type": "CallMethod",
+      "action": "WebScreenshot",
+      "inputs": {
+        "path": "{{ExportPath}}.png"
+      },
+      "outputs": {
+        "path": "ScreenshotPath"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "export_rows",
+      "name": "Export results",
+      "type": "CallMethod",
+      "action": "WriteFile",
+      "inputs": {
+        "path": "{{ExportPath}}",
+        "content": "{{ResultRows}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_status",
+      "name": "Assert found count",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "Found 2",
+        "actual": "{{ResultStatus}}"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "id": "close_browser",
+      "name": "Close browser",
+      "type": "CallMethod",
+      "action": "BrowserClose",
+      "inputs": {},
+      "timeoutMs": 10000
+    }
+  ]
+}

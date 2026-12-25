@@ -30,6 +30,7 @@ Optional: `variables` object.
 
 - Constant JSON values
 - `{{Var}}` interpolation
+- A whole-value placeholder such as `{{ResultRows}}` keeps the live object, including `SecretString`
 - Input strings starting with `=` are evaluated as expressions
 - `==` prefix escapes a literal `=`
 

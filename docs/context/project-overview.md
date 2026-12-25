@@ -11,6 +11,7 @@
 - Architecture: [docs/architecture/system.md](../architecture/system.md)
 - Contract status: schema, SecretString/sanitization, and Studio identity save are in place
 - Runtime: `src/Runtime` 已被 CLI / Designer / GUI 共用
-- Next planning step: ActionBrowser for BF-1
+- ActionBrowser: `src/ActionBrowser` 已落地；样例 `samples/bf1/flow.json` 可复跑 BF-1
+- Next planning step: ActionData for BF-2
 
 Canonical code lives in `src/`. Executable evidence lives in `tests/`. Sample flows live in `samples/`.

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ActionSdk\ActionSdk.csproj" />
     <ProjectReference Include="..\ActionBuiltin\ActionBuiltin.csproj" />
+    <ProjectReference Include="..\ActionBrowser\ActionBrowser.csproj" />
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\ScriptHost\ScriptHost.csproj" />

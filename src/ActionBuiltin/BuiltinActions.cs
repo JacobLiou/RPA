@@ -345,7 +345,7 @@ public sealed class WriteFileAction : IActionHandler
         }
 
         var path = pathValue.ToString()!;
-        var content = SecretValue.RevealOrString(contentValue) ?? string.Empty;
+        var content = SerializeWriteContent(contentValue);
         var append = request.Inputs.TryGetValue("append", out var appendVal) && Convert.ToBoolean(appendVal?.ToString());
 
         if (append)
@@ -358,5 +358,17 @@ public sealed class WriteFileAction : IActionHandler
         }
 
         return ActionResult.Ok(new Dictionary<string, object?> { ["path"] = path });
+    }
+
+    private static string SerializeWriteContent(object? contentValue)
+    {
+        if (contentValue is null or string or SecretString)
+        {
+            return SecretValue.RevealOrString(contentValue) ?? string.Empty;
+        }
+
+        return System.Text.Json.JsonSerializer.Serialize(
+            SecretValue.RevealForRuntime(contentValue),
+            new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
     }
 }

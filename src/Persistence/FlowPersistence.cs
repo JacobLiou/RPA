@@ -165,6 +165,7 @@ public sealed class RunReportWriter : IRunReportWriter
             VariableSnapshot = SnapshotSanitizer.Sanitize(step.VariableSnapshot),
             ErrorCode = step.ErrorCode,
             ErrorMessage = step.ErrorMessage,
+            Diagnostics = SnapshotSanitizer.Sanitize(step.Diagnostics),
             StartedAt = step.StartedAt,
             EndedAt = step.EndedAt
         };

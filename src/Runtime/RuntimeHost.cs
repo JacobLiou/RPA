@@ -1,3 +1,4 @@
+using ActionBrowser;
 using ActionBuiltin;
 using ActionSdk;
 using FlowEngine;
@@ -45,6 +46,7 @@ public sealed class RuntimeHost : IDisposable
     private static readonly HashSet<string> AvailablePacks = new(StringComparer.OrdinalIgnoreCase)
     {
         "ActionBuiltin",
+        "ActionBrowser",
         "ScriptHost"
     };
 
@@ -146,6 +148,7 @@ public sealed class RuntimeHost : IDisposable
     {
         var registry = new ActionRegistry();
         registry.RegisterFromAssembly(typeof(DelayAction).Assembly);
+        registry.RegisterFromAssembly(typeof(BrowserOpenAction).Assembly);
         registry.Register(new RunScriptAction(new PythonScriptExecutor(
             _options.PythonCommand,
             scriptRoot,

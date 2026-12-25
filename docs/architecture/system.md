@@ -1,6 +1,6 @@
 # System architecture
 
-状态：目标架构已确认。Runtime 组合根已落地；浏览器 / 数据 / 桌面动作包尚未创建。  
+状态：目标架构已确认。Runtime 与 ActionBrowser 已落地；数据 / 桌面动作包尚未创建。  
 日期：2026-12-25  
 服务对象：[benchmark-flows.md](../prd/benchmark-flows.md)、[acceptance.md](../prd/acceptance.md)
 
@@ -46,10 +46,10 @@ ActionSdk  ActionBuiltin ActionBrowser ActionDesktop ActionData
 | 模块 | 职责 | 现状 |
 |---|---|---|
 | `src/ActionSdk` | 动作契约、元数据、注册表、`SecretString`；后续插件加载 | 契约、注册表与 `SecretString` 已落地 |
-| `src/FlowEngine` | DSL、表达式、控制流、调试门闩、快照、诊断字段 | 引擎可用；快照已脱敏；诊断附件未加 |
-| `src/Runtime` | 三宿主共用组合根 | 已创建；CLI / Designer / GUI 均通过 RuntimeHost 执行 |
-| `src/ActionBuiltin` | 文件、HTTP、断言、变量、进程 | 已有 |
-| `src/ActionBrowser` | Playwright，服务 BF-1 | 尚未创建 |
+| `src/FlowEngine` | DSL、表达式、控制流、调试门闩、快照、诊断字段 | 引擎可用；快照已脱敏；失败步骤可带 Diagnostics |
+| `src/Runtime` | 三宿主共用组合根 | 已创建；CLI / Designer / GUI 均通过 RuntimeHost 执行，并注册 ActionBrowser |
+| `src/ActionBuiltin` | 文件、HTTP、断言、变量、进程 | 已有；`WriteFile` 可将对象内容写成 JSON |
+| `src/ActionBrowser` | Playwright，服务 BF-1 | 已创建；默认 `channel: msedge`，会话键 `browser:default` |
 | `src/ActionDesktop` | FlaUI UIA3，服务 BF-3 | 尚未创建 |
 | `src/ActionData` | CsvHelper + ClosedXML，服务 BF-2 | 尚未创建 |
 | `src/ScriptHost` | Python 执行 | 已有 |

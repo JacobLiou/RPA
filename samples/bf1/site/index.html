@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>BF-1 Login</title>
+</head>
+<body>
+  <h1>Invoice Portal</h1>
+  <form id="login-form">
+    <label>Username <input id="username" name="username" /></label>
+    <label>Password <input id="password" name="password" type="password" /></label>
+    <button id="login" type="submit">Login</button>
+  </form>
+  <p id="login-error" hidden>Invalid credentials</p>
+  <script>
+    document.getElementById("login-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var user = document.getElementById("username").value;
+      var pass = document.getElementById("password").value;
+      if (user && pass) {
+        sessionStorage.setItem("bf1-user", user);
+        location.href = "app.html";
+        return;
+      }
+      document.getElementById("login-error").hidden = false;
+    });
+  </script>
+</body>
+</html>

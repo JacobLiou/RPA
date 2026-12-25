@@ -8,8 +8,8 @@ Agent 工作方式见 [AGENTS.md](AGENTS.md)。Cursor 通过 `.cursor/rules/agen
 
 - 流程引擎：顺序 / If / ForEach / While / TryCatch / InvokeFlow
 - 表达式：`{{Var}}` 插值、If 条件表达式、输入 `=` 求值
-- 动作：文件、HTTP、断言、延时、进程、SetVariable、Break/Continue、RunScript
-- 宿主：CLI、WPF 设计器、WPF 运行器
+- 动作：文件、HTTP、断言、延时、进程、SetVariable、Break/Continue、RunScript、Playwright 浏览器动作
+- 宿主：CLI、WPF 设计器、WPF 运行器，共用 Runtime
 - 调试：断点、单步、步骤快照
 
 ## 仓库结构
@@ -39,6 +39,7 @@ dotnet test tests/Tests.csproj
 
 ```powershell
 dotnet run --project src/FlowRunnerCli -- run samples/flow-01-basic.json
+dotnet run --project src/FlowRunnerCli -- run samples/bf1/flow.json
 ```
 
 打开 `RpaPlatform.sln` 可启动 `FlowDesigner` 或 `FlowRunnerGUI`。

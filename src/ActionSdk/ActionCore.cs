@@ -51,6 +51,8 @@ public sealed class ActionResult
     public FlowControlSignal ControlSignal { get; init; } = FlowControlSignal.None;
     public string? ErrorCode { get; init; }
     public string? ErrorMessage { get; init; }
+    /// <summary>失败现场：selector、location、screenshotPath 等。</summary>
+    public Dictionary<string, object?> Diagnostics { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
     public static ActionResult Ok(Dictionary<string, object?>? outputs = null)
     {
@@ -61,13 +63,17 @@ public sealed class ActionResult
         };
     }
 
-    public static ActionResult Fail(string errorCode, string errorMessage)
+    public static ActionResult Fail(
+        string errorCode,
+        string errorMessage,
+        Dictionary<string, object?>? diagnostics = null)
     {
         return new ActionResult
         {
             Success = false,
             ErrorCode = errorCode,
-            ErrorMessage = errorMessage
+            ErrorMessage = errorMessage,
+            Diagnostics = diagnostics ?? new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
         };
     }
 }
