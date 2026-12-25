@@ -4,14 +4,12 @@ Studio 是第一用户的工作台，基于现有 `src/FlowDesigner` 演进。�
 
 ## 当前差距
 
-- 画布主要覆盖顺序与 `If`。`ForEach` / `While` / `TryCatch` / `InvokeFlow` 还不是一等编辑对象。
-- 保存会重置 `flowId` / `name` / `version` / `variables`。
-- 动作下拉是写死列表，没有读取 `ActionRegistry` 元数据。
-- 运行只有整流执行，没有断点、单步、从指定步骤开始。
-- 运行未注入 `FlowLoader`。
-- 无选择器拾取、无凭据录入、无目录包发布。
-
-工程师调试能力目前在 `FlowRunnerGUI`。目标架构把这些能力迁入 Studio。
+- 画布已覆盖顺序、If、ForEach、While、TryCatch、InvokeFlow。
+- 保存已保留流程身份与变量，并可编辑变量 JSON。
+- 动作下拉来自 Runtime 注册表；目录按浏览器 / 桌面 / 数据 / 文件 / 断言 / 脚本分组。
+- 调试已接入断点、单步、暂停、继续、停止、从指定步骤运行、变量监视和失败诊断。
+- 运行已注入 `FlowLoader`，调试走 Runtime。
+- 选择器可在步骤 Inputs JSON 中编辑。拾取高亮、凭据录入、目录包发布仍待后续。
 
 ## 必达能力
 
@@ -38,7 +36,7 @@ Studio 是第一用户的工作台，基于现有 `src/FlowDesigner` 演进。�
 - 变量监视
 - 失败步骤展示截图、selector、输入输出
 
-调试执行走 Runtime，打开 headed 浏览器或真实桌面会话，便于工程师看见现场。
+调试执行走 Runtime，打开 headed 浏览器或真实桌面会话，便于工程师看见现场。当前实现已在 Studio 提供上述调试入口；`FlowRunnerGUI` 仍待收敛为操作员 Runner。
 
 ### 凭据
 

@@ -7,7 +7,10 @@ public enum EdgeKind
 {
     Sequence,
     Then,
-    Else
+    Else,
+    Body,
+    Try,
+    Catch
 }
 
 public sealed class GraphEdgeViewModel : INotifyPropertyChanged
@@ -30,6 +33,9 @@ public sealed class GraphEdgeViewModel : INotifyPropertyChanged
     {
         EdgeKind.Then => "Then",
         EdgeKind.Else => "Else",
+        EdgeKind.Body => "Body",
+        EdgeKind.Try => "Try",
+        EdgeKind.Catch => "Catch",
         _ => string.Empty
     };
 
@@ -37,6 +43,9 @@ public sealed class GraphEdgeViewModel : INotifyPropertyChanged
     {
         EdgeKind.Then => "#60A5FA",
         EdgeKind.Else => "#F97316",
+        EdgeKind.Body => "#F472B6",
+        EdgeKind.Try => "#34D399",
+        EdgeKind.Catch => "#FB7185",
         _ => "#A3E635"
     };
 

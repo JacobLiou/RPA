@@ -54,7 +54,7 @@ ActionSdk  ActionBuiltin ActionBrowser ActionDesktop ActionData
 | `src/ActionData` | CsvHelper + ClosedXML，服务 BF-2 | 已创建；ReadCsv/WriteCsv/ReadExcel/WriteExcel |
 | `src/ScriptHost` | Python 执行 | 已有 |
 | `src/Persistence` | flow JSON、schema、目录包、报告 | schema 已覆盖 InvokeFlow/selector；报告写出前脱敏 |
-| `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 保存已保留流程身份与变量；仍是图/JSON 编辑器 |
+| `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 已支持完整 DSL 画布、变量编辑、注册表动作和断点调试 |
 | `src/FlowRunnerGUI` | 收敛为操作员 Runner | 目前是工程师调试器 |
 | `src/FlowRunnerCli` | 无人值守 / 脚本化运行 | 已有 `run <flowPath>` |
 
@@ -68,7 +68,7 @@ Engine 不引用 Persistence。宿主通过 Runtime 注入 `ExecutionContext.Flo
 | Runner | 操作员 | 选包、填参、运行、看成功/失败与输出 |
 | CLI | 工程师 / 值守 | `run` 开发中的 flow，或 `run-package` 复跑已发布包 |
 
-Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。当前调试能力在 `FlowRunnerGUI`，目标架构要求迁入 Studio。见 [studio.md](studio.md)、[runner.md](runner.md)。
+Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。断点、单步、变量监视已在 Studio。`FlowRunnerGUI` 仍待改为操作员 Runner。见 [studio.md](studio.md)、[runner.md](runner.md)。
 
 ## 5. 运行时数据流
 
@@ -103,7 +103,7 @@ Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。当前调
 1. **schema 与引擎不一致。** 已修复：schema 声明 `inputs.flowPath` / `inputs.variables` / `inputs.selector` 对象，规格同步更新。
 2. **ADR-0001 D3。** 已落地 `SecretString`、`SensitiveKeys`、`SnapshotSanitizer`；快照与报告写出前脱敏。凭据库 `GetCredential` 仍未做。
 3. **Studio 保存丢失身份与变量。** 已修复：保存时保留 `flowId` / `name` / `version` / `variables`。
-4. **当前 GUI 是调试器。** 断点、单步、变量监视仍待迁入 Studio；`FlowRunnerGUI` 仍待改为操作员 Runner。
+4. **当前 GUI 是调试器。** 断点、单步、变量监视已迁入 Studio；`FlowRunnerGUI` 仍待改为操作员 Runner。
 
 ## 8. 本轮架构必达范围之外
 

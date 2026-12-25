@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:FlowDesigner"
         mc:Ignorable="d"
-        Title="FlowDesigner Pro"
+        Title="RPA Studio"
         Height="900"
         Width="1500"
         MinHeight="720"
@@ -18,7 +18,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="200" />
+            <RowDefinition Height="280" />
         </Grid.RowDefinitions>
 
         <!-- Toolbar -->
@@ -28,6 +28,12 @@
                 <Button Content="加载" Width="68" Margin="0,0,4,0" Click="LoadFlow_Click" />
                 <Button Content="保存" Width="68" Margin="0,0,4,0" Click="SaveFlow_Click" />
                 <Button Content="运行" Width="68" Margin="0,0,4,0" Click="RunFlow_Click" />
+                <Button Content="单步" Width="68" Margin="0,0,4,0" Click="StepFlow_Click" />
+                <Button Content="从选中运行" Width="90" Margin="0,0,4,0" Click="RunFromSelected_Click" />
+                <Button Content="断点" Width="68" Margin="0,0,4,0" Click="ToggleBreakpoint_Click" />
+                <Button Content="暂停" Width="68" Margin="0,0,4,0" Click="PauseFlow_Click" />
+                <Button Content="继续" Width="68" Margin="0,0,4,0" Click="ContinueFlow_Click" />
+                <Button Content="停止" Width="68" Margin="0,0,4,0" Click="StopFlow_Click" />
                 <Rectangle Width="1" Fill="#444" Margin="6,2,6,2" />
                 <Button Content="删除节点" Width="80" Margin="0,0,4,0" Click="DeleteNode_Click" />
                 <Button Content="自动布局" Width="80" Margin="0,0,4,0" Click="AutoLayout_Click" />
@@ -50,13 +56,17 @@
                 <ListBox Name="ToolboxList" PreviewMouseMove="ToolboxList_PreviewMouseMove">
                     <ListBoxItem Content="CallMethod" FontWeight="SemiBold" />
                     <ListBoxItem Content="If" FontWeight="SemiBold" />
+                    <ListBoxItem Content="ForEach" FontWeight="SemiBold" />
+                    <ListBoxItem Content="While" FontWeight="SemiBold" />
+                    <ListBoxItem Content="TryCatch" FontWeight="SemiBold" />
+                    <ListBoxItem Content="InvokeFlow" FontWeight="SemiBold" />
                     <ListBoxItem Content="Merge" FontWeight="SemiBold" />
                 </ListBox>
             </GroupBox>
 
             <!-- Canvas -->
             <GroupBox Header="画布（拖拽添加节点，从端口拖线连接）" Grid.Column="1" Margin="0,0,6,0">
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Name="CanvasScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                     <Canvas Name="DesignerCanvas"
                             Width="3000"
                             Height="2000"
@@ -122,22 +132,37 @@
                                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-7,0"
                                                  Cursor="Cross"
                                                  MouseLeftButtonDown="OutPort_MouseLeftButtonDown"
-                                                 Tag="{Binding}"
-                                                 Visibility="{Binding IsIfNode, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}" />
-                                        <!-- Then port (If only) -->
+                                                 Tag="{Binding}" />
                                         <Ellipse Width="14" Height="14" Fill="#60A5FA" Stroke="#3B82F6" StrokeThickness="2"
                                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,-7,0"
                                                  Cursor="Cross"
                                                  MouseLeftButtonDown="ThenPort_MouseLeftButtonDown"
                                                  Tag="{Binding}"
                                                  Visibility="{Binding IsIfNode, Converter={StaticResource BoolToVis}}" />
-                                        <!-- Else port (If only) -->
                                         <Ellipse Width="14" Height="14" Fill="#F97316" Stroke="#EA580C" StrokeThickness="2"
                                                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-7,8"
                                                  Cursor="Cross"
                                                  MouseLeftButtonDown="ElsePort_MouseLeftButtonDown"
                                                  Tag="{Binding}"
                                                  Visibility="{Binding IsIfNode, Converter={StaticResource BoolToVis}}" />
+                                        <Ellipse Width="14" Height="14" Fill="#F472B6" Stroke="#DB2777" StrokeThickness="2"
+                                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-7,8"
+                                                 Cursor="Cross"
+                                                 MouseLeftButtonDown="BodyPort_MouseLeftButtonDown"
+                                                 Tag="{Binding}"
+                                                 Visibility="{Binding IsLoopNode, Converter={StaticResource BoolToVis}}" />
+                                        <Ellipse Width="14" Height="14" Fill="#34D399" Stroke="#059669" StrokeThickness="2"
+                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,-7,0"
+                                                 Cursor="Cross"
+                                                 MouseLeftButtonDown="TryPort_MouseLeftButtonDown"
+                                                 Tag="{Binding}"
+                                                 Visibility="{Binding IsTryCatchNode, Converter={StaticResource BoolToVis}}" />
+                                        <Ellipse Width="14" Height="14" Fill="#FB7185" Stroke="#E11D48" StrokeThickness="2"
+                                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-7,8"
+                                                 Cursor="Cross"
+                                                 MouseLeftButtonDown="CatchPort_MouseLeftButtonDown"
+                                                 Tag="{Binding}"
+                                                 Visibility="{Binding IsTryCatchNode, Converter={StaticResource BoolToVis}}" />
 
                                         <!-- Node body -->
                                         <Border CornerRadius="8" Padding="10,6"
@@ -153,6 +178,14 @@
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                             <Setter Property="BorderBrush" Value="#22D3EE" />
+                                                            <Setter Property="BorderThickness" Value="3" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsCurrentStep}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="#FBBF24" />
+                                                            <Setter Property="BorderThickness" Value="3" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding HasBreakpoint}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="#F43F5E" />
                                                             <Setter Property="BorderThickness" Value="3" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -202,18 +235,17 @@
                         <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" IsEditable="True" Text="{Binding SelectedNode.Type, UpdateSourceTrigger=PropertyChanged}">
                             <ComboBoxItem Content="CallMethod" />
                             <ComboBoxItem Content="If" />
+                            <ComboBoxItem Content="ForEach" />
+                            <ComboBoxItem Content="While" />
+                            <ComboBoxItem Content="TryCatch" />
+                            <ComboBoxItem Content="InvokeFlow" />
                             <ComboBoxItem Content="Merge" />
                         </ComboBox>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="Action" />
-                        <ComboBox Grid.Row="3" Grid.Column="1" Margin="0,0,0,6" IsEditable="True" Text="{Binding SelectedNode.Action, UpdateSourceTrigger=PropertyChanged}">
-                            <ComboBoxItem Content="SetVariable" />
-                            <ComboBoxItem Content="Delay" />
-                            <ComboBoxItem Content="AssertEquals" />
-                            <ComboBoxItem Content="ReadFile" />
-                            <ComboBoxItem Content="HttpRequest" />
-                            <ComboBoxItem Content="RunScript" />
-                        </ComboBox>
+                        <ComboBox Grid.Row="3" Grid.Column="1" Margin="0,0,0,6" IsEditable="True"
+                                  ItemsSource="{Binding ActionNames}"
+                                  Text="{Binding SelectedNode.Action, UpdateSourceTrigger=PropertyChanged}" />
 
                         <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,6">
                             <TextBlock Width="80" VerticalAlignment="Center" Text="TimeoutMs" />
@@ -249,10 +281,25 @@
                 <TextBox Name="FlowJsonTextBox" Margin="6" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
                          HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="12" />
             </GroupBox>
-            <GroupBox Grid.Column="1" Header="运行日志">
-                <TextBox Name="RunLogTextBox" Margin="6" IsReadOnly="True" AcceptsReturn="True"
-                         VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" />
-            </GroupBox>
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="72" />
+                    <RowDefinition Height="*" MinHeight="96" />
+                    <RowDefinition Height="72" />
+                </Grid.RowDefinitions>
+                <GroupBox Header="流程变量">
+                    <TextBox Name="VariablesTextBox" Margin="6" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                             FontFamily="Consolas" FontSize="12" />
+                </GroupBox>
+                <GroupBox Grid.Row="1" Header="运行日志 / 变量监视">
+                    <TextBox Name="RunLogTextBox" Margin="6" IsReadOnly="True" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" />
+                </GroupBox>
+                <GroupBox Grid.Row="2" Header="失败诊断">
+                    <TextBox Name="DiagnosticsTextBox" Margin="6" IsReadOnly="True" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" />
+                </GroupBox>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

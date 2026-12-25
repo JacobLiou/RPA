@@ -17,6 +17,8 @@ public sealed class GraphNodeViewModel : INotifyPropertyChanged
     private string _onError = "Stop";
     private string _inputsJson = "{}";
     private string _outputsJson = "{}";
+    private bool _hasBreakpoint;
+    private bool _isCurrentStep;
 
     public string Id { get => _id; set => SetField(ref _id, value); }
     public string Title { get => _title; set => SetField(ref _title, value); }
@@ -30,6 +32,8 @@ public sealed class GraphNodeViewModel : INotifyPropertyChanged
     public string OnError { get => _onError; set => SetField(ref _onError, value); }
     public string InputsJson { get => _inputsJson; set => SetField(ref _inputsJson, value); }
     public string OutputsJson { get => _outputsJson; set => SetField(ref _outputsJson, value); }
+    public bool HasBreakpoint { get => _hasBreakpoint; set => SetField(ref _hasBreakpoint, value); }
+    public bool IsCurrentStep { get => _isCurrentStep; set => SetField(ref _isCurrentStep, value); }
 
     public double InPortX => X;
     public double InPortY => Y + 44;
@@ -42,11 +46,18 @@ public sealed class GraphNodeViewModel : INotifyPropertyChanged
 
     public bool IsIfNode => Type.Equals("If", StringComparison.OrdinalIgnoreCase);
     public bool IsMergeNode => Type.Equals("Merge", StringComparison.OrdinalIgnoreCase);
+    public bool IsLoopNode => Type.Equals("ForEach", StringComparison.OrdinalIgnoreCase) ||
+                              Type.Equals("While", StringComparison.OrdinalIgnoreCase);
+    public bool IsTryCatchNode => Type.Equals("TryCatch", StringComparison.OrdinalIgnoreCase);
+    public bool HasBranchPorts => IsIfNode || IsLoopNode || IsTryCatchNode;
 
     public string NodeColor => Type.ToLowerInvariant() switch
     {
         "if" => "#7C3AED",
         "merge" => "#0D9488",
+        "foreach" or "while" => "#BE185D",
+        "trycatch" => "#047857",
+        "invokeflow" => "#1D4ED8",
         _ => "#1F2937"
     };
 
@@ -82,6 +93,9 @@ public sealed class GraphNodeViewModel : INotifyPropertyChanged
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsIfNode)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsMergeNode)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsLoopNode)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsTryCatchNode)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasBranchPorts)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NodeColor)));
         }
     }

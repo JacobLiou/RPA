@@ -63,15 +63,12 @@ public static class AutoLayoutEngine
         for (var col = 0; col < layers.Count; col++)
         {
             var layerIds = layers[col];
-            var totalHeight = layerIds.Count * NodeGapY;
-            var offsetY = StartY + (nodes.Count > layerIds.Count ? (nodes.Count * NodeGapY - totalHeight) / 2 : 0);
-
             for (var row = 0; row < layerIds.Count; row++)
             {
                 if (nodeMap.TryGetValue(layerIds[row], out var n))
                 {
                     n.X = StartX + col * LayerGapX;
-                    n.Y = offsetY + row * NodeGapY;
+                    n.Y = StartY + row * NodeGapY;
                 }
             }
         }

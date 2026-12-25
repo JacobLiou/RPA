@@ -44,7 +44,7 @@ dotnet run --project src/FlowRunnerCli -- run samples/bf2/flow.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf3/flow.json
 ```
 
-打开 `RpaPlatform.sln` 可启动 `FlowDesigner` 或 `FlowRunnerGUI`。
+打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或 `FlowRunnerGUI`。Studio 可加载 `samples/bf1`、`samples/bf2`、`samples/bf3` 流程并调试运行。
 
 ## 文档入口
 

@@ -24,6 +24,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly RuntimeHost _runtime;
+    private readonly StudioDebugSession _debug;
     private string? _currentFlowPath;
     private FlowDefinition? _loadedFlow;
     private GraphNodeViewModel? _selectedNode;
@@ -51,6 +52,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             PythonCommand = "python",
             ScriptRoot = Directory.GetCurrentDirectory()
         });
+        _debug = new StudioDebugSession(_runtime);
+        _debug.BreakpointHit += OnStudioBreakpointHit;
+        _debug.StepCompleted += OnStudioStepCompleted;
+        ActionNames = ActionCatalog.Flatten(ActionCatalog.FromHandlers(_runtime.RegisteredActions));
 
         Nodes = [];
         Edges = [];
@@ -59,6 +64,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public ObservableCollection<GraphNodeViewModel> Nodes { get; }
     public ObservableCollection<GraphEdgeViewModel> Edges { get; }
+    public IReadOnlyList<string> ActionNames { get; }
 
     public GraphNodeViewModel? SelectedNode
     {
@@ -83,6 +89,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         AutoLayoutEngine.Layout(Nodes, Edges);
         RecalculateEdges();
+        CanvasScroll.ScrollToHome();
         StatusText.Text = "自动布局完成";
     }
 
@@ -97,6 +104,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _loadedFlow = flow;
             _currentFlowPath = dlg.FileName;
             RenderFlowJson(flow);
+            RenderVariables(flow);
             StatusText.Text = $"已加载: {_currentFlowPath}";
         }
         catch (Exception ex) { MessageBox.Show(ex.Message, "加载失败", MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -106,7 +114,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         try
         {
-            var flow = FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow);
+            var flow = BuildFlowFromGraph();
             _loadedFlow = flow;
             if (string.IsNullOrWhiteSpace(_currentFlowPath))
             {
@@ -116,24 +124,80 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
             await CreateRepository().SaveAsync(flow, _currentFlowPath!);
             RenderFlowJson(flow);
+            RenderVariables(flow);
             StatusText.Text = $"已保存: {_currentFlowPath}";
         }
         catch (Exception ex) { MessageBox.Show(ex.Message, "保存失败", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
-    private async void RunFlow_Click(object sender, RoutedEventArgs e)
+    private async void RunFlow_Click(object sender, RoutedEventArgs e) => await RunStudioAsync(null, stepMode: false);
+
+    private async void StepFlow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_debug.State == StudioExecutionState.Paused)
+        {
+            _debug.StepOnce();
+            StatusText.Text = "单步执行";
+            return;
+        }
+
+        await RunStudioAsync(SelectedNode?.Id, stepMode: true);
+    }
+
+    private async void RunFromSelected_Click(object sender, RoutedEventArgs e) =>
+        await RunStudioAsync(SelectedNode?.Id, stepMode: false);
+
+    private void ToggleBreakpoint_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedNode is null) return;
+        _debug.ToggleBreakpoint(SelectedNode.Id);
+        SelectedNode.HasBreakpoint = _debug.HasBreakpoint(SelectedNode.Id);
+        StatusText.Text = SelectedNode.HasBreakpoint ? $"已设置断点: {SelectedNode.Id}" : $"已取消断点: {SelectedNode.Id}";
+    }
+
+    private void PauseFlow_Click(object sender, RoutedEventArgs e)
+    {
+        _debug.Pause();
+        StatusText.Text = "已暂停";
+    }
+
+    private void ContinueFlow_Click(object sender, RoutedEventArgs e)
+    {
+        _debug.Continue();
+        StatusText.Text = "继续运行";
+    }
+
+    private void StopFlow_Click(object sender, RoutedEventArgs e)
+    {
+        _debug.Stop();
+        StatusText.Text = "正在停止";
+    }
+
+    private async Task RunStudioAsync(string? startStepId, bool stepMode)
     {
         try
         {
-            var flow = FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow);
+            var flow = BuildFlowFromGraph();
+            ApplyHeadedDebugDefaults(flow);
             var dir = IOPath.Combine(Directory.GetCurrentDirectory(), "designer-reports");
-            var run = await _runtime.RunAsync(flow, new RuntimeRunRequest { ReportDirectory = dir });
+            RunLogTextBox.Text = "运行中...";
+            DiagnosticsTextBox.Text = string.Empty;
+            ClearCurrentStepHighlight();
+            StatusText.Text = stepMode ? "单步调试" : "运行中";
+
+            var run = await Task.Run(() => _debug.RunAsync(flow, new StudioDebugOptions
+            {
+                StartStepId = startStepId,
+                StepMode = stepMode,
+                ReportDirectory = dir
+            }));
+
             var result = run.Result;
-            var lines = new List<string> { $"RunId: {result.RunId}", $"Success: {result.Success}", $"Steps: {result.Steps.Count}", $"JSON: {run.JsonReportPath}", $"MD: {run.MarkdownReportPath}", "" };
-            lines.AddRange(result.Steps.Select(s => $"{s.StepId} | {s.Status} | {s.DurationMs}ms | {s.ErrorMessage}"));
-            RunLogTextBox.Text = string.Join(Environment.NewLine, lines);
+            RunLogTextBox.Text = FormatRunWatch(run);
+            RenderDiagnostics(_debug.LastFailedStep);
             RenderFlowJson(flow);
-            StatusText.Text = "运行完成";
+            ClearCurrentStepHighlight();
+            StatusText.Text = result.Success ? "运行完成" : "运行失败";
         }
         catch (Exception ex) { MessageBox.Show(ex.Message, "运行失败", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
@@ -143,10 +207,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             var flow = JsonSerializer.Deserialize<FlowDefinition>(FlowJsonTextBox.Text, _jsonOptions);
-            if (flow is not null) { BuildGraphFromFlow(flow); _loadedFlow = flow; StatusText.Text = "JSON->画布 同步完成"; return; }
+            if (flow is not null)
+            {
+                BuildGraphFromFlow(flow);
+                _loadedFlow = flow;
+                RenderVariables(flow);
+                StatusText.Text = "JSON->画布 同步完成";
+                return;
+            }
         }
         catch { /* fallthrough */ }
-        RenderFlowJson(FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow));
+        RenderFlowJson(BuildFlowFromGraph());
         StatusText.Text = "画布->JSON 同步完成";
     }
 
@@ -233,6 +304,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         e.Handled = true;
     }
 
+    private void BodyPort_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Ellipse { Tag: GraphNodeViewModel node })
+            StartLineDrag(node, EdgeKind.Body, node.ElsePortX, node.ElsePortY);
+        e.Handled = true;
+    }
+
+    private void TryPort_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Ellipse { Tag: GraphNodeViewModel node })
+            StartLineDrag(node, EdgeKind.Try, node.ThenPortX, node.ThenPortY);
+        e.Handled = true;
+    }
+
+    private void CatchPort_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Ellipse { Tag: GraphNodeViewModel node })
+            StartLineDrag(node, EdgeKind.Catch, node.ElsePortX, node.ElsePortY);
+        e.Handled = true;
+    }
+
     private void InPort_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_isDraggingLine && sender is Ellipse { Tag: GraphNodeViewModel targetNode } && _dragLineFromNodeId != targetNode.Id)
@@ -293,18 +385,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void AddNode(string type, double x, double y)
     {
         _nodeCounter++;
-        var defaultAction = type switch { "If" => string.Empty, "Merge" => string.Empty, _ => "SetVariable" };
+        var defaultAction = type is "If" or "Merge" or "ForEach" or "While" or "TryCatch" or "InvokeFlow"
+            ? string.Empty
+            : "SetVariable";
         var defaultInputs = type switch
         {
             "If" => "{\n  \"condition\": \"true\"\n}",
-            "Merge" => "{}",
+            "ForEach" => "{\n  \"items\": \"{{Rows}}\",\n  \"itemName\": \"Row\"\n}",
+            "While" => "{\n  \"condition\": \"false\"\n}",
+            "InvokeFlow" => "{\n  \"flowPath\": \"child.json\"\n}",
+            "Merge" or "TryCatch" => "{}",
             _ => "{\n  \"value\": \"demo\"\n}"
         };
-        var defaultOutputs = type switch { "If" or "Merge" => "{}", _ => "{\n  \"value\": \"Result\"\n}" };
+        var defaultOutputs = type is "CallMethod" ? "{\n  \"value\": \"Result\"\n}" : "{}";
         var node = new GraphNodeViewModel
         {
             Id = $"node_{_nodeCounter}",
-            Title = type switch { "If" => $"If {_nodeCounter}", "Merge" => $"Merge {_nodeCounter}", _ => $"Step {_nodeCounter}" },
+            Title = $"{type} {_nodeCounter}",
             Type = type,
             Action = defaultAction,
             X = x,
@@ -333,9 +430,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             switch (edge.Kind)
             {
                 case EdgeKind.Then:
+                case EdgeKind.Try:
                     edge.X1 = from.ThenPortX; edge.Y1 = from.ThenPortY;
                     break;
                 case EdgeKind.Else:
+                case EdgeKind.Body:
+                case EdgeKind.Catch:
                     edge.X1 = from.ElsePortX; edge.Y1 = from.ElsePortY;
                     break;
                 default:
@@ -356,120 +456,44 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _nodeCounter = 0;
         Nodes.Clear();
         Edges.Clear();
+        VariablesTextBox.Text = "{}";
         AddNode("CallMethod", 160, 200);
         RunLogTextBox.Text = string.Empty;
-        RenderFlowJson(FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow));
+        DiagnosticsTextBox.Text = string.Empty;
+        var flow = BuildFlowFromGraph();
+        RenderFlowJson(flow);
+        RenderVariables(flow);
         StatusText.Text = "新建流程完成";
     }
 
     private FlowDefinition BuildFlowFromGraph()
     {
-        if (Nodes.Count == 0) throw new InvalidOperationException("至少添加一个节点。");
-        var incoming = Nodes.ToDictionary(n => n.Id, _ => 0, StringComparer.OrdinalIgnoreCase);
-        foreach (var e in Edges) if (incoming.ContainsKey(e.ToId)) incoming[e.ToId]++;
-        var entry = Nodes.Where(n => incoming[n.Id] == 0).OrderBy(n => n.X).ThenBy(n => n.Y).FirstOrDefault()
-                    ?? Nodes.OrderBy(n => n.X).ThenBy(n => n.Y).First();
-        return new FlowDefinition
-        {
-            FlowId = "designer_flow",
-            Name = "Designer Flow",
-            Version = "1.0.0",
-            Variables = new Dictionary<string, JsonNode?>(),
-            Steps = BuildStepChain(entry.Id, new HashSet<string>(StringComparer.OrdinalIgnoreCase))
-        };
-    }
-
-    private List<FlowStep> BuildStepChain(string? startId, HashSet<string> visited)
-    {
-        var map = Nodes.ToDictionary(n => n.Id, StringComparer.OrdinalIgnoreCase);
-        var steps = new List<FlowStep>();
-        var cur = startId;
-        while (!string.IsNullOrWhiteSpace(cur) && map.TryGetValue(cur, out var node) && !visited.Contains(cur))
-        {
-            visited.Add(cur);
-
-            if (node.Type.Equals("Merge", StringComparison.OrdinalIgnoreCase))
-            {
-                cur = Edges.FirstOrDefault(e => e.FromId == cur && e.Kind == EdgeKind.Sequence)?.ToId;
-                continue;
-            }
-
-            List<FlowStep> thenSteps = [], elseSteps = [];
-            if (node.Type.Equals("If", StringComparison.OrdinalIgnoreCase))
-            {
-                var thenId = Edges.FirstOrDefault(e => e.FromId == cur && e.Kind == EdgeKind.Then)?.ToId;
-                var elseId = Edges.FirstOrDefault(e => e.FromId == cur && e.Kind == EdgeKind.Else)?.ToId;
-                thenSteps = BuildStepChain(thenId, new HashSet<string>(visited, StringComparer.OrdinalIgnoreCase));
-                elseSteps = BuildStepChain(elseId, new HashSet<string>(visited, StringComparer.OrdinalIgnoreCase));
-            }
-
-            steps.Add(ConvertNodeToStep(node, thenSteps, elseSteps));
-            cur = Edges.FirstOrDefault(e => e.FromId == cur && e.Kind == EdgeKind.Sequence)?.ToId;
-        }
-        return steps;
-    }
-
-    private FlowStep ConvertNodeToStep(GraphNodeViewModel node, List<FlowStep>? then = null, List<FlowStep>? @else = null)
-    {
-        return new FlowStep
-        {
-            Id = node.Id,
-            Name = node.Title,
-            Type = node.Type,
-            Action = string.IsNullOrWhiteSpace(node.Action) ? null : node.Action,
-            Inputs = ParseObjectNode(node.InputsJson, "Inputs"),
-            Outputs = ParseStringMap(node.OutputsJson, "Outputs"),
-            TimeoutMs = node.TimeoutMs,
-            Retry = node.Retry,
-            OnError = ParseOnError(node.OnError),
-            ThenSteps = then ?? [],
-            ElseSteps = @else ?? []
-        };
+        ApplyVariablesFromEditor();
+        return FlowGraphMapper.ToFlow(Nodes.ToList(), Edges.ToList(), _loadedFlow);
     }
 
     private void BuildGraphFromFlow(FlowDefinition flow)
     {
-        Nodes.Clear(); Edges.Clear(); _nodeCounter = 0;
-        AddStepsToGraph(flow.Steps, 160, 200);
+        Nodes.Clear();
+        Edges.Clear();
+        var graph = FlowGraphMapper.FromFlow(flow);
+        foreach (var node in graph.Nodes)
+        {
+            node.HasBreakpoint = _debug.HasBreakpoint(node.Id);
+            Nodes.Add(node);
+        }
+
+        foreach (var edge in graph.Edges)
+        {
+            Edges.Add(edge);
+        }
+
+        _nodeCounter = Nodes.Count;
         AutoLayoutEngine.Layout(Nodes, Edges);
         RecalculateEdges();
-    }
-
-    private string? AddStepsToGraph(List<FlowStep> steps, double x, double y)
-    {
-        GraphNodeViewModel? prev = null;
-        GraphNodeViewModel? first = null;
-        foreach (var step in steps)
-        {
-            _nodeCounter++;
-            var node = new GraphNodeViewModel
-            {
-                Id = step.Id,
-                Title = string.IsNullOrWhiteSpace(step.Name) ? step.Id : step.Name,
-                Type = step.Type,
-                Action = step.Action ?? string.Empty,
-                X = x, Y = y,
-                TimeoutMs = step.TimeoutMs,
-                Retry = step.Retry,
-                OnError = step.OnError.ToString(),
-                InputsJson = JsonSerializer.Serialize(step.Inputs, _jsonOptions),
-                OutputsJson = JsonSerializer.Serialize(step.Outputs, _jsonOptions)
-            };
-            Nodes.Add(node);
-            first ??= node;
-            if (prev is not null) Edges.Add(new GraphEdgeViewModel { FromId = prev.Id, ToId = node.Id, Kind = EdgeKind.Sequence });
-            if (step.Type.Equals("If", StringComparison.OrdinalIgnoreCase))
-            {
-                var tId = AddStepsToGraph(step.ThenSteps, x + 260, y - 150);
-                var eId = AddStepsToGraph(step.ElseSteps, x + 260, y + 150);
-                if (tId is not null) Edges.Add(new GraphEdgeViewModel { FromId = node.Id, ToId = tId, Kind = EdgeKind.Then });
-                if (eId is not null) Edges.Add(new GraphEdgeViewModel { FromId = node.Id, ToId = eId, Kind = EdgeKind.Else });
-            }
-            prev = node;
-            x += 240;
-        }
-        SelectedNode = first;
-        return first?.Id;
+        CanvasScroll.ScrollToHome();
+        SelectedNode = Nodes.FirstOrDefault();
+        RenderVariables(flow);
     }
 
     // ────────── JSON helpers ──────────
@@ -502,5 +526,140 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private static OnErrorStrategy ParseOnError(string raw) => Enum.TryParse<OnErrorStrategy>(raw, true, out var v) ? v : OnErrorStrategy.Stop;
     private void RenderFlowJson(FlowDefinition flow) => FlowJsonTextBox.Text = JsonSerializer.Serialize(flow, _jsonOptions);
+    private void RenderVariables(FlowDefinition flow) =>
+        VariablesTextBox.Text = JsonSerializer.Serialize(flow.Variables, _jsonOptions);
+
+    private void ApplyVariablesFromEditor()
+    {
+        if (_loadedFlow is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var obj = JsonNode.Parse(string.IsNullOrWhiteSpace(VariablesTextBox.Text) ? "{}" : VariablesTextBox.Text) as JsonObject
+                      ?? throw new InvalidOperationException("变量必须是 JSON 对象。");
+            var variables = new Dictionary<string, JsonNode?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in obj)
+            {
+                variables[kv.Key] = kv.Value;
+            }
+
+            _loadedFlow = new FlowDefinition
+            {
+                FlowId = _loadedFlow.FlowId,
+                Name = _loadedFlow.Name,
+                Version = _loadedFlow.Version,
+                Variables = variables,
+                Steps = _loadedFlow.Steps,
+                SourcePath = _loadedFlow.SourcePath
+            };
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException($"变量 JSON 错误: {ex.Message}");
+        }
+    }
+
+    private static void ApplyHeadedDebugDefaults(FlowDefinition flow)
+    {
+        if (flow.Variables.ContainsKey("Headless"))
+        {
+            flow.Variables["Headless"] = JsonValue.Create(false);
+        }
+    }
+
+    private void OnStudioBreakpointHit(string stepId)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            HighlightCurrentStep(stepId);
+            StatusText.Text = $"断点命中: {stepId}";
+            RenderLiveWatch($"断点命中: {stepId}");
+        });
+    }
+
+    private void OnStudioStepCompleted(StepExecutionResult result)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            HighlightCurrentStep(result.StepId);
+            if (_debug.State == StudioExecutionState.Paused)
+            {
+                StatusText.Text = $"已暂停: {result.StepId}";
+            }
+
+            RenderLiveWatch($"{result.StepId} | {result.Status} | {result.DurationMs}ms");
+            if (result.Status != StepStatus.Success)
+            {
+                RenderDiagnostics(result);
+            }
+        });
+    }
+
+    private void HighlightCurrentStep(string stepId)
+    {
+        foreach (var node in Nodes)
+        {
+            node.IsCurrentStep = node.Id.Equals(stepId, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private void ClearCurrentStepHighlight()
+    {
+        foreach (var node in Nodes)
+        {
+            node.IsCurrentStep = false;
+        }
+    }
+
+    private void RenderLiveWatch(string headline)
+    {
+        var lines = new List<string> { headline, "", "变量:" };
+        lines.AddRange(_debug.VariableWatch.Select(kv => $"  {kv.Key} = {kv.Value}"));
+        RunLogTextBox.Text = string.Join(Environment.NewLine, lines);
+    }
+
+    private string FormatRunWatch(RuntimeRunResult run)
+    {
+        var result = run.Result;
+        var lines = new List<string>
+        {
+            $"RunId: {result.RunId}",
+            $"Success: {result.Success}",
+            $"Steps: {result.Steps.Count}",
+            $"JSON: {run.JsonReportPath}",
+            $"MD: {run.MarkdownReportPath}",
+            "",
+            "变量:"
+        };
+        lines.AddRange(_debug.VariableWatch.Select(kv => $"  {kv.Key} = {kv.Value}"));
+        lines.Add("");
+        lines.AddRange(result.Steps.Select(s => $"{s.StepId} | {s.Status} | {s.DurationMs}ms | {s.ErrorMessage}"));
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private void RenderDiagnostics(StepExecutionResult? failed)
+    {
+        if (failed is null)
+        {
+            DiagnosticsTextBox.Text = "无失败步骤";
+            return;
+        }
+
+        var lines = new List<string>
+        {
+            $"Step: {failed.StepId} {failed.StepName}",
+            $"Error: {failed.ErrorCode} {failed.ErrorMessage}"
+        };
+        foreach (var kv in failed.Diagnostics)
+        {
+            lines.Add($"{kv.Key}: {kv.Value}");
+        }
+
+        DiagnosticsTextBox.Text = string.Join(Environment.NewLine, lines);
+    }
+
     private FlowJsonRepository CreateRepository() => new(IOPath.Combine(AppContext.BaseDirectory, "flow.schema.json"));
 }

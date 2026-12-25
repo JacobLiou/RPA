@@ -14,6 +14,7 @@
 - ActionBrowser: `src/ActionBrowser` 已落地；样例 `samples/bf1/flow.json` 可复跑 BF-1
 - ActionData: `src/ActionData` 已落地；样例 `samples/bf2/flow.json` 可复跑 BF-2
 - ActionDesktop: `src/ActionDesktop` 已落地；样例 `samples/bf3/flow.json` 可复跑 BF-3
-- Next planning step: Studio 编排与调试，服务三条标杆流
+- Studio: `src/FlowDesigner` 已支持完整 DSL 编排与断点调试
+- Next planning step: Runner 操作员路径与目录包发布
 
 Canonical code lives in `src/`. Executable evidence lives in `tests/`. Sample flows live in `samples/`.
