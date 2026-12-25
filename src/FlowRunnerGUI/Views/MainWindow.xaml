@@ -5,10 +5,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:vm="clr-namespace:FlowRunnerGUI.ViewModels"
-        xmlns:conv="clr-namespace:FlowRunnerGUI.Converters"
         mc:Ignorable="d"
-        Title="RPA Flow Runner"
-        Width="1200" Height="780" MinWidth="900" MinHeight="600"
+        Title="RPA Runner — 操作员运行器"
+        Width="1100" Height="720" MinWidth="860" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource MaterialDesignWindow}"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
@@ -21,525 +20,229 @@
         <vm:MainViewModel />
     </Window.DataContext>
 
-    <Window.InputBindings>
-        <KeyBinding Key="F5" Command="{Binding StartOrContinueCommand}" />
-        <KeyBinding Key="F5" Modifiers="Shift" Command="{Binding StopFlowCommand}" />
-        <KeyBinding Key="F10" Command="{Binding StepOnceCommand}" />
-        <KeyBinding Key="F6" Command="{Binding PauseCommand}" />
-        <KeyBinding Key="F9" Command="{Binding ToggleSelectedBreakpointCommand}" />
-        <KeyBinding Key="F9" Modifiers="Shift" Command="{Binding ClearAllBreakpointsCommand}" />
-    </Window.InputBindings>
-
     <Window.Resources>
-        <conv:StatusToBrushConverter x:Key="StatusToBrush" />
-        <conv:BoolToBrushConverter x:Key="BoolToBrush" />
-        <conv:InverseBoolConverter x:Key="InverseBool" />
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </Window.Resources>
 
-    <materialDesign:DialogHost Identifier="RootDialog" x:Name="RootDialog">
-        <DockPanel>
-            <!-- Top Toolbar -->
-            <materialDesign:ColorZone Mode="PrimaryMid" DockPanel.Dock="Top"
-                                      Padding="12,8" materialDesign:ElevationAssist.Elevation="Dp4">
-                <DockPanel>
-                    <TextBlock Text="RPA Flow Runner" FontSize="18" FontWeight="Bold"
-                               VerticalAlignment="Center" Margin="0,0,24,0" />
+    <DockPanel>
+        <!-- 顶栏 -->
+        <materialDesign:ColorZone Mode="PrimaryMid" DockPanel.Dock="Top"
+                                  Padding="16,10" materialDesign:ElevationAssist.Elevation="Dp4">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="Robot" Width="24" Height="24"
+                                             VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="RPA 运行器" FontSize="18" FontWeight="Bold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" DockPanel.Dock="Right"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="White" Opacity="0.9" MaxWidth="520"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </materialDesign:ColorZone>
 
-                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right"
-                                HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
-                                   Foreground="White" Opacity="0.85" MaxWidth="400"
-                                   TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
-                    </StackPanel>
+        <!-- 结果摘要（操作员主视图） -->
+        <Border DockPanel.Dock="Bottom" Padding="16,12"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource MaterialDesign.Brush.Separator}"
+                Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <materialDesign:PackIcon Kind="CheckCircle" Width="28" Height="28"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"
+                                             Foreground="#2E7D32">
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="materialDesign:PackIcon">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LastRunSuccess}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
+                    <materialDesign:PackIcon Kind="AlertCircle" Width="28" Height="28"
+                                             VerticalAlignment="Center" Margin="0,0,10,0"
+                                             Foreground="#C62828">
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="materialDesign:PackIcon">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LastRunSuccess}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
+                    <TextBlock Text="{Binding ResultTitle}" FontSize="17" FontWeight="Bold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource MaterialDesignFlatMidBgButton}"
-                                Command="{Binding OpenFolderCommand}" Margin="0,0,6,0"
-                                ToolTip="Open folder with flow JSON files">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="FolderOpen" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="Open Folder" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                <TextBlock Text="{Binding ResultMessage}" TextWrapping="Wrap"
+                           Margin="38,0,0,8" />
 
-                        <Button Style="{StaticResource MaterialDesignFlatMidBgButton}"
-                                Command="{Binding OpenFileCommand}" Margin="0,0,12,0"
-                                ToolTip="Open individual flow JSON file(s)">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="FileDocument" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="Open File" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                <StackPanel Orientation="Horizontal" Margin="38,0,0,4"
+                            Visibility="{Binding HasOutputFiles, Converter={StaticResource BoolToVis}}">
+                    <materialDesign:PackIcon Kind="FileDocumentOutline" Width="16" Height="16"
+                                             VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.7" />
+                    <TextBlock Text="输出文件：" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding OutputFiles}" Margin="56,0,0,8">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource MaterialDesignFlatButton}"
+                                    Command="{Binding DataContext.OpenOutputFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}"
+                                    HorizontalContentAlignment="Left" Padding="6,2">
+                                <TextBlock Text="{Binding}" Foreground="#1565C0"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
-                        <Separator Style="{StaticResource MaterialDesignLightSeparator}" Margin="0,4" />
+                <StackPanel Orientation="Horizontal" Margin="38,0,0,0">
+                    <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Command="{Binding OpenReportFolderCommand}"
+                            ToolTip="打开诊断报告所在位置，可将报告交给工程师">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="FileChartOutline" Width="16" Height="16"
+                                                     VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="诊断报告（交给工程师）" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding ReportPath}" VerticalAlignment="Center"
+                               Margin="12,0,0,0" Opacity="0.6" FontSize="11"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
 
-                        <Button Style="{StaticResource MaterialDesignRaisedSecondaryButton}"
-                                Command="{Binding StartOrContinueCommand}" Margin="6,0"
-                                ToolTip="Start / Continue (F5)">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="Play" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="F5" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+        <!-- 左侧：流程包列表 -->
+        <Border DockPanel.Dock="Left" Width="320" Padding="12"
+                BorderThickness="0,0,1,0"
+                BorderBrush="{DynamicResource MaterialDesign.Brush.Separator}">
+            <DockPanel>
+                <TextBlock Text="已发布的流程" FontSize="14" FontWeight="SemiBold"
+                           DockPanel.Dock="Top" Margin="0,0,0,8" />
 
-                        <Button Style="{StaticResource MaterialDesignFlatMidBgButton}"
-                                Command="{Binding StepOnceCommand}" Margin="2,0"
-                                ToolTip="Step Over (F10)">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="DebugStepOver" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <TextBlock Text="F10" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button Style="{StaticResource MaterialDesignFlatMidBgButton}"
-                                Command="{Binding PauseCommand}" Margin="2,0"
-                                ToolTip="Pause (F6)">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="Pause" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <TextBlock Text="F6" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <TextBlock Text="流程包目录" Opacity="0.6" FontSize="11" />
+                    <TextBlock Text="{Binding PackageDirectory}" FontSize="11" Opacity="0.8"
+                               TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <StackPanel Orientation="Horizontal">
                         <Button Style="{StaticResource MaterialDesignOutlinedButton}"
-                                Command="{Binding StopFlowCommand}" Margin="6,0,6,0"
-                                Foreground="White"
-                                ToolTip="Stop (Shift+F5)">
+                                Command="{Binding BrowsePackageDirectoryCommand}" Margin="0,0,8,0"
+                                ToolTip="选择其他发布目录">
                             <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="Stop" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="Stop" VerticalAlignment="Center" />
+                                <materialDesign:PackIcon Kind="FolderOpen" Width="16" Height="16"
+                                                         VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock Text="浏览" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Command="{Binding RefreshPackagesCommand}"
+                                ToolTip="重新扫描目录">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Refresh" Width="16" Height="16"
+                                                         VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock Text="刷新" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                </DockPanel>
-            </materialDesign:ColorZone>
+                </StackPanel>
 
-            <!-- Running indicator -->
-            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="3"
-                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
-
-            <!-- Main content -->
-            <Grid Margin="12,12,12,8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="280" MinWidth="200" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Left: Flow List + Step Preview Panel -->
-                <Grid Grid.Column="0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" MinHeight="120" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" MinHeight="100" />
-                    </Grid.RowDefinitions>
-
-                    <materialDesign:Card Grid.Row="0" materialDesign:ElevationAssist.Elevation="Dp2"
-                                         Padding="0" UniformCornerRadius="8">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Flows"
-                                       FontSize="15" FontWeight="SemiBold"
-                                       Margin="14,12,14,4" />
-
-                            <TextBox DockPanel.Dock="Top" Margin="10,4,10,8"
-                                     materialDesign:HintAssist.Hint="Search flows..."
-                                     materialDesign:TextFieldAssist.HasClearButton="True"
-                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                     FontSize="12" Padding="8,6" />
-
-                            <ListBox ItemsSource="{Binding Flows}"
-                                     SelectedItem="{Binding SelectedFlow}"
-                                     HorizontalContentAlignment="Stretch"
-                                     VirtualizingPanel.IsVirtualizing="True"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:FlowItemViewModel}">
-                                        <StackPanel Margin="4,6">
-                                            <TextBlock Text="{Binding DisplayName}" FontWeight="Medium"
-                                                       FontSize="13" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Opacity="0.6" FontSize="11" Margin="0,2,0,0">
-                                                <Run Text="{Binding StepCount, Mode=OneWay}" />
-                                                <Run Text="steps" />
-                                                <Run Text=" | " />
-                                                <Run Text="{Binding VariableCount, Mode=OneWay}" />
-                                                <Run Text="vars" />
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding ShortPath}" Opacity="0.45"
-                                                       FontSize="10" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </DockPanel>
-                    </materialDesign:Card>
-
-                    <GridSplitter Grid.Row="1" Height="6" Background="Transparent"
-                                  HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-
-                    <materialDesign:Card Grid.Row="2" materialDesign:ElevationAssist.Elevation="Dp2"
-                                         Padding="0" UniformCornerRadius="8">
-                        <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="14,10,8,4">
-                                <TextBlock Text="Flow Steps" FontSize="14" FontWeight="SemiBold"
-                                           VerticalAlignment="Center" />
-                                <TextBlock DockPanel.Dock="Right" Text="F9: breakpoint"
-                                           FontSize="10" Opacity="0.4" VerticalAlignment="Center"
-                                           HorizontalAlignment="Right" Margin="0,0,4,0" />
-                            </DockPanel>
-
-                            <ListBox ItemsSource="{Binding FlowSteps}"
-                                     SelectedItem="{Binding SelectedFlowStep}"
-                                     HorizontalContentAlignment="Stretch"
-                                     VirtualizingPanel.IsVirtualizing="True"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource MaterialDesignListBoxItem}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsCurrentStep}" Value="True">
-                                                <Setter Property="Background" Value="#33FFC107" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:FlowStepPreviewViewModel}">
-                                        <Grid ToolTip="{Binding StepId}">
-                                            <Grid.ContextMenu>
-                                                <ContextMenu>
-                                                    <MenuItem Header="Toggle Breakpoint (F9)"
-                                                              Command="{Binding DataContext.ToggleBreakpointCommand, Source={x:Reference Name=RootDialog}}"
-                                                              CommandParameter="{Binding}">
-                                                        <MenuItem.Icon>
-                                                            <materialDesign:PackIcon Kind="CircleSlice8" Foreground="#E53935" />
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                    <MenuItem Header="Run from this step"
-                                                              Command="{Binding DataContext.RunFromStepCommand, Source={x:Reference Name=RootDialog}}"
-                                                              CommandParameter="{Binding StepId}">
-                                                        <MenuItem.Icon>
-                                                            <materialDesign:PackIcon Kind="PlayCircleOutline" />
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                </ContextMenu>
-                                            </Grid.ContextMenu>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="22" />
-                                                <ColumnDefinition Width="16" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- Breakpoint gutter: click to toggle -->
-                                            <Button Grid.Column="0"
-                                                    Command="{Binding DataContext.ToggleBreakpointCommand, Source={x:Reference Name=RootDialog}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource MaterialDesignToolForegroundButton}"
-                                                    Padding="0" Width="18" Height="18"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                    ToolTip="Toggle breakpoint (F9)">
-                                                <Ellipse Width="12" Height="12">
-                                                    <Ellipse.Style>
-                                                        <Style TargetType="Ellipse">
-                                                            <Setter Property="Fill" Value="Transparent" />
-                                                            <Setter Property="Stroke" Value="#44E53935" />
-                                                            <Setter Property="StrokeThickness" Value="1" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding HasBreakpoint}" Value="True">
-                                                                    <Setter Property="Fill" Value="#E53935" />
-                                                                    <Setter Property="Stroke" Value="#E53935" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Ellipse.Style>
-                                                </Ellipse>
-                                            </Button>
-
-                                            <!-- Current step arrow -->
-                                            <TextBlock Grid.Column="1" Text="&#x25B6;" FontSize="10"
-                                                       Foreground="#FFC107" VerticalAlignment="Center"
-                                                       HorizontalAlignment="Center">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Visibility" Value="Hidden" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsCurrentStep}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-
-                                            <!-- Step label -->
-                                            <TextBlock Grid.Column="2" Text="{Binding DisplayLabel}"
-                                                       FontSize="12" TextTrimming="CharacterEllipsis"
-                                                       VerticalAlignment="Center" Margin="2,3" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </DockPanel>
-                    </materialDesign:Card>
+                <Grid>
+                    <TextBlock Text="该目录下没有已发布的流程。&#x0a;请让工程师从 Studio 发布流程包。"
+                               TextWrapping="Wrap" TextAlignment="Center" Opacity="0.6"
+                               VerticalAlignment="Center" Margin="16"
+                               Visibility="{Binding HasNoPackages, Converter={StaticResource BoolToVis}}" />
+                    <ListBox ItemsSource="{Binding Packages}"
+                             SelectedItem="{Binding SelectedPackage}"
+                             BorderThickness="0" Background="Transparent">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,6">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                    <TextBlock Text="{Binding Summary}" Opacity="0.65" FontSize="11" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </Grid>
+            </DockPanel>
+        </Border>
 
-                <GridSplitter Grid.Column="1" Width="8" Background="Transparent"
-                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+        <!-- 右侧：参数表单 + 启动 -->
+        <Grid Margin="20,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-                <!-- Right: Tabs -->
-                <TabControl Grid.Column="2" SelectedIndex="{Binding SelectedTabIndex}"
-                            Style="{StaticResource MaterialDesignFilledTabControl}">
+            <!-- 未选择提示 -->
+            <TextBlock Grid.RowSpan="3" Text="从左侧选择要运行的流程"
+                       FontSize="16" Opacity="0.5" HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVis}}" />
 
-                    <!-- TAB: Execute -->
-                    <TabItem>
-                        <TabItem.Header>
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="PlayCircle" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="Execute" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="0" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding SelectedPackage.Name}" FontSize="20" FontWeight="Bold" />
+                <TextBlock Text="{Binding SelectedPackage.PackageDirectory}" FontSize="11"
+                           Opacity="0.6" TextTrimming="CharacterEllipsis" Margin="0,2,0,4" />
+                <TextBlock Text="运行参数" FontSize="13" FontWeight="SemiBold" Margin="0,8,0,4"
+                           Visibility="{Binding HasParameters, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                <ItemsControl ItemsSource="{Binding Parameters}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,4,0,8" MaxWidth="520">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                    <TextBlock Text="（必填）" Foreground="#C62828" FontSize="11"
+                                               VerticalAlignment="Center" Margin="6,0,0,0"
+                                               Visibility="{Binding Required, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                                <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                         materialDesign:HintAssist.Hint="{Binding Description}"
+                                         Style="{StaticResource MaterialDesignOutlinedTextBox}" />
                             </StackPanel>
-                        </TabItem.Header>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
 
-                        <DockPanel Margin="4,8">
-                            <!-- Flow Info Card -->
-                            <materialDesign:Card DockPanel.Dock="Top" UniformCornerRadius="8"
-                                                 Padding="16,12" Margin="0,0,0,10"
-                                                 materialDesign:ElevationAssist.Elevation="Dp1">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock FontSize="16" FontWeight="SemiBold"
-                                                   Text="{Binding SelectedFlow.DisplayName, FallbackValue='(No flow selected)'}" />
-                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                            <TextBlock Opacity="0.6" FontSize="12">
-                                                <Run Text="ID: " />
-                                                <Run Text="{Binding SelectedFlow.FlowId, FallbackValue='-', Mode=OneWay}" />
-                                            </TextBlock>
-                                            <TextBlock Opacity="0.6" FontSize="12" Margin="16,0,0,0">
-                                                <Run Text="Version: " />
-                                                <Run Text="{Binding SelectedFlow.Version, FallbackValue='-', Mode=OneWay}" />
-                                            </TextBlock>
-                                            <TextBlock Opacity="0.6" FontSize="12" Margin="16,0,0,0">
-                                                <Run Text="Steps: " />
-                                                <Run Text="{Binding SelectedFlow.StepCount, FallbackValue='0', Mode=OneWay}" />
-                                            </TextBlock>
-                                            <TextBlock Opacity="0.6" FontSize="12" Margin="16,0,0,0">
-                                                <Run Text="Variables: " />
-                                                <Run Text="{Binding SelectedFlow.VariableCount, FallbackValue='0', Mode=OneWay}" />
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0">
-                                            <Run Text="{Binding ProgressValue, Mode=OneWay}" />
-                                            <Run Text="/" />
-                                            <Run Text="{Binding ProgressMax, Mode=OneWay}" />
-                                        </TextBlock>
-                                        <ProgressBar Value="{Binding ProgressValue}" Maximum="{Binding ProgressMax}"
-                                                     Width="160" Height="8"
-                                                     Style="{StaticResource MaterialDesignLinearProgressBar}" />
-                                    </StackPanel>
-                                </Grid>
-                            </materialDesign:Card>
-
-                            <!-- Log at bottom -->
-                            <materialDesign:Card DockPanel.Dock="Bottom" UniformCornerRadius="8"
-                                                 Padding="0" Margin="0,8,0,0" Height="150"
-                                                 materialDesign:ElevationAssist.Elevation="Dp1">
-                                <DockPanel>
-                                    <DockPanel DockPanel.Dock="Top" Margin="14,8,8,4">
-                                        <TextBlock Text="Log Output" FontSize="13" FontWeight="Medium"
-                                                   VerticalAlignment="Center" />
-                                        <Button DockPanel.Dock="Right" HorizontalAlignment="Right"
-                                                Style="{StaticResource MaterialDesignToolForegroundButton}"
-                                                Command="{Binding ClearLogCommand}" ToolTip="Clear log"
-                                                Padding="4" Height="28" Width="28">
-                                            <materialDesign:PackIcon Kind="Delete" Width="16" Height="16" />
-                                        </Button>
-                                    </DockPanel>
-                                    <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
-                                             FontFamily="Consolas" FontSize="11.5"
-                                             VerticalScrollBarVisibility="Auto"
-                                             HorizontalScrollBarVisibility="Auto"
-                                             TextWrapping="NoWrap" AcceptsReturn="True"
-                                             BorderThickness="0" Padding="14,4"
-                                             x:Name="LogBox" TextChanged="LogBox_TextChanged" />
-                                </DockPanel>
-                            </materialDesign:Card>
-
-                            <!-- Variable Snapshot at bottom -->
-                            <materialDesign:Card DockPanel.Dock="Bottom" UniformCornerRadius="8"
-                                                 Padding="0" Margin="0,8,0,0" Height="160"
-                                                 materialDesign:ElevationAssist.Elevation="Dp1">
-                                <DockPanel>
-                                    <DockPanel DockPanel.Dock="Top" Margin="14,8,8,4">
-                                        <materialDesign:PackIcon Kind="VariableBox" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                        <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center">
-                                            <Run Text="Variables" />
-                                            <Run Text=" — " />
-                                            <Run Text="{Binding SelectedStepResult.StepId, FallbackValue='(select a step)', Mode=OneWay}" />
-                                        </TextBlock>
-                                    </DockPanel>
-                                    <DataGrid ItemsSource="{Binding SelectedStepResult.Variables}"
-                                              AutoGenerateColumns="False" IsReadOnly="True"
-                                              CanUserAddRows="False" CanUserDeleteRows="False"
-                                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                              SelectionMode="Single"
-                                              VerticalScrollBarVisibility="Auto"
-                                              materialDesign:DataGridAssist.CellPadding="10 4"
-                                              FontSize="12">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="180">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                        <Setter Property="FontFamily" Value="Consolas" />
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                            <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="100">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Opacity" Value="0.6" />
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                </DockPanel>
-                            </materialDesign:Card>
-
-                            <!-- Step Results Grid in the middle -->
-                            <DataGrid ItemsSource="{Binding StepResults}"
-                                      SelectedItem="{Binding SelectedStepResult}"
-                                      AutoGenerateColumns="False" IsReadOnly="True"
-                                      CanUserAddRows="False" CanUserDeleteRows="False"
-                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                      SelectionMode="Single"
-                                      VerticalScrollBarVisibility="Auto"
-                                      materialDesign:DataGridAssist.CornerRadius="8"
-                                      materialDesign:DataGridAssist.CellPadding="12 8"
-                                      Margin="0,0,0,0">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="" Binding="{Binding StatusIcon}" Width="30">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="FontSize" Value="16" />
-                                                <Setter Property="HorizontalAlignment" Value="Center" />
-                                                <Setter Property="Foreground" Value="{Binding Status, Converter={StaticResource StatusToBrush}}" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Step ID" Binding="{Binding StepId}" Width="140" />
-                                    <DataGridTextColumn Header="Name" Binding="{Binding StepName}" Width="*" />
-                                    <DataGridTextColumn Header="Type" Binding="{Binding StepType}" Width="100" />
-                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="80">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="FontWeight" Value="SemiBold" />
-                                                <Setter Property="Foreground" Value="{Binding Status, Converter={StaticResource StatusToBrush}}" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Duration" Width="90">
-                                        <DataGridTextColumn.Binding>
-                                            <Binding Path="DurationMs" StringFormat="{}{0} ms" />
-                                        </DataGridTextColumn.Binding>
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="HorizontalAlignment" Value="Right" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Error" Binding="{Binding ErrorMessage}" Width="200">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource MaterialDesign.Brush.ValidationError}" />
-                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </DockPanel>
-                    </TabItem>
-
-                    <!-- TAB: History -->
-                    <TabItem>
-                        <TabItem.Header>
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="History" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="History" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </TabItem.Header>
-
-                        <DockPanel Margin="4,8">
-                            <TextBlock DockPanel.Dock="Top" Text="Run History"
-                                       FontSize="15" FontWeight="SemiBold" Margin="4,0,0,10" />
-
-                            <DataGrid ItemsSource="{Binding RunHistory}"
-                                      AutoGenerateColumns="False" IsReadOnly="True"
-                                      CanUserAddRows="False" CanUserDeleteRows="False"
-                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                      SelectionMode="Single"
-                                      VerticalScrollBarVisibility="Auto"
-                                      materialDesign:DataGridAssist.CornerRadius="8"
-                                      materialDesign:DataGridAssist.CellPadding="12 8">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Result" Binding="{Binding SuccessText}" Width="60">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="FontWeight" Value="Bold" />
-                                                <Setter Property="Foreground" Value="{Binding Success, Converter={StaticResource BoolToBrush}}" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Flow Name" Binding="{Binding FlowName}" Width="*" />
-                                    <DataGridTextColumn Header="Run ID" Width="100">
-                                        <DataGridTextColumn.Binding>
-                                            <Binding Path="RunId" StringFormat="{}{0}" />
-                                        </DataGridTextColumn.Binding>
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                <Setter Property="Opacity" Value="0.7" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Steps" Binding="{Binding StepCount}" Width="60">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="HorizontalAlignment" Value="Center" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Finished At" Binding="{Binding TimeText}" Width="160" />
-                                    <DataGridTemplateColumn Header="Actions" Width="80">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Button Style="{StaticResource MaterialDesignToolForegroundButton}"
-                                                        Command="{Binding DataContext.ViewHistoryDetailCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding}"
-                                                        ToolTip="View run details" Padding="4" Height="28" Width="28">
-                                                    <materialDesign:PackIcon Kind="Eye" Width="18" Height="18" />
-                                                </Button>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </DockPanel>
-                    </TabItem>
-                </TabControl>
-            </Grid>
-        </DockPanel>
-    </materialDesign:DialogHost>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0"
+                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                <Button Style="{StaticResource MaterialDesignRaisedButton}"
+                        Command="{Binding RunCommand}" Padding="28,8"
+                        ToolTip="启动一次标准运行">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Play" Width="18" Height="18"
+                                                 VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="启动运行" FontSize="15" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                        Command="{Binding StopCommand}" Margin="12,0,0,0" Padding="20,8"
+                        ToolTip="停止当前运行">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Stop" Width="16" Height="16"
+                                                 VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="停止" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <ProgressBar IsIndeterminate="{Binding IsRunning}" Height="4"
+                             VerticalAlignment="Bottom" Width="180" Margin="20,0,0,6"
+                             Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
 </Window>

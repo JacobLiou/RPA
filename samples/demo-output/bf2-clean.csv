@@ -1,0 +1,4 @@
+Id,Customer,Amount,Status
+INV-100,Ada,120.00,open
+INV-103,Linus,45.50,paid
+INV-104,Bea,19.00,open

@@ -32,3 +32,5 @@ FlowRunnerCli run-package <packageDir> [--param key=value]
 ```
 
 Runtime 合并顺序：入口 flow 变量 → manifest 参数默认值 → 本次 `--param`。操作员只能覆盖 manifest 声明的参数。
+
+相对路径绑定：已存在于包内的相对路径（如 `assets/invoices.csv`）绑定到包根目录；manifest `outputs` 声明的输出是写目标，运行前不存在，相对值同样一律绑定到包根目录，保证目录包自包含、Runner 能列出输出文件。

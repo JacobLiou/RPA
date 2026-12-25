@@ -2,9 +2,17 @@
 
 Runner 是操作员界面，基于现有 `src/FlowRunnerGUI` 收敛。操作员不编排流程，不改选择器。
 
-## 当前差距
+## 实现状态
 
-当前 GUI 是工程师调试器：断点、单步、日志、变量快照、直接打开原始 JSON。它能不打开 Designer 就运行，这一点保留。缺少的是已发布包目录、运行参数表单、操作员结果摘要。
+已收敛为操作员 Runner。工程师调试器能力（断点、单步、日志倾倒、变量快照、直接打开原始 JSON）已移除，调试统一在 Studio。
+
+操作员侧由三个可测服务支撑（`src/FlowRunnerGUI/Services`）：
+
+- `PackageCatalog`：扫描发布目录，只列出含 `manifest.json` 且可加载的目录包；损坏的包跳过。
+- `PackageParameterForm`：按 manifest 参数生成表单字段（预填默认值、必填标记），收集操作员覆盖值；空的可选字段回落到 manifest 默认值。
+- `OperatorRunService`：经 `RuntimeHost.RunPackageAsync` 执行，产出 `OperatorRunOutcome`（成功/失败、输出文件、操作员可读失败原因、诊断报告路径）。
+
+发布目录约定：配置键 `Runner:PackageDirectory`（`appsettings.json`，默认 `packages`，相对路径按工作目录解析）；界面可浏览切换目录并刷新。报告写入工作目录下 `run-reports/`。
 
 ## 主路径
 

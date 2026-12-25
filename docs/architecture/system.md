@@ -55,7 +55,7 @@ ActionSdk  ActionBuiltin ActionBrowser ActionDesktop ActionData
 | `src/ScriptHost` | Python 执行 | 已有 |
 | `src/Persistence` | flow JSON、schema、目录包、报告 | 已支持目录包加载、发布校验与 manifest schema；报告写出前脱敏 |
 | `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 已支持完整 DSL 画布、变量编辑、注册表动作、断点调试和目录包发布 |
-| `src/FlowRunnerGUI` | 收敛为操作员 Runner | 目前是工程师调试器 |
+| `src/FlowRunnerGUI` | 收敛为操作员 Runner | 已实现：包目录列表、manifest 参数表单、运行、结果摘要与报告入口 |
 | `src/FlowRunnerCli` | 无人值守 / 脚本化运行 | 已有 `run <flowPath>` 与 `run-package <packageDir>` |
 
 Engine 不引用 Persistence。宿主通过 Runtime 注入 `ExecutionContext.FlowLoader`、报告写出和包加载。
@@ -103,7 +103,7 @@ Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。断点、
 1. **schema 与引擎不一致。** 已修复：schema 声明 `inputs.flowPath` / `inputs.variables` / `inputs.selector` 对象，规格同步更新。
 2. **ADR-0001 D3。** 已落地 `SecretString`、`SensitiveKeys`、`SnapshotSanitizer`；快照与报告写出前脱敏。凭据库 `GetCredential` 仍未做。
 3. **Studio 保存丢失身份与变量。** 已修复：保存时保留 `flowId` / `name` / `version` / `variables`。
-4. **当前 GUI 是调试器。** 断点、单步、变量监视已迁入 Studio；`FlowRunnerGUI` 仍待改为操作员 Runner。
+4. **当前 GUI 是调试器。** 已解决：断点、单步、变量监视在 Studio；`FlowRunnerGUI` 已收敛为操作员 Runner（选包、填参、运行、结果摘要、报告入口）。
 
 ## 8. 本轮架构必达范围之外
 

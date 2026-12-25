@@ -1,0 +1,1718 @@
+{
+  "runId": "ec41a23168b14007b1f4d93d46fa3434",
+  "flowId": "bf2_invoice_clean",
+  "flowName": "BF-2 Invoice Clean And Export",
+  "finishedAt": "2026-12-25T07:44:48.4637971+00:00",
+  "success": true,
+  "steps": [
+    {
+      "stepId": "read_csv",
+      "stepType": "CallMethod",
+      "stepName": "Read invoice CSV",
+      "status": 0,
+      "durationMs": 31,
+      "inputSnapshot": {
+        "path": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv"
+      },
+      "outputSnapshot": {
+        "rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "rowCount": 5
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6269163+00:00",
+      "endedAt": "2026-12-25T07:44:47.6583822+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "trim_customer",
+      "stepType": "CallMethod",
+      "stepName": "Trim customer",
+      "status": 0,
+      "durationMs": 24,
+      "inputSnapshot": {
+        "name": "Customer",
+        "value": "Ada"
+      },
+      "outputSnapshot": {
+        "value": "Ada"
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-100",
+          "Customer": "Ada",
+          "Amount": "120.00",
+          "Status": "open"
+        },
+        "Customer": "Ada"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6627343+00:00",
+      "endedAt": "2026-12-25T07:44:47.6870413+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "append_clean",
+      "stepType": "CallMethod",
+      "stepName": "Append cleaned row",
+      "status": 0,
+      "durationMs": 0,
+      "inputSnapshot": {
+        "name": "Cleaned",
+        "value": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ]
+      },
+      "outputSnapshot": {
+        "value": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ]
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-100",
+          "Customer": "Ada",
+          "Amount": "120.00",
+          "Status": "open"
+        },
+        "Customer": "Ada"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6938383+00:00",
+      "endedAt": "2026-12-25T07:44:47.6946262+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "keep_valid",
+      "stepType": "If",
+      "stepName": "Keep valid invoice",
+      "status": 0,
+      "durationMs": 7,
+      "inputSnapshot": {},
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-100",
+          "Customer": "Ada",
+          "Amount": "120.00",
+          "Status": "open"
+        },
+        "Customer": "Ada"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.687238+00:00",
+      "endedAt": "2026-12-25T07:44:47.6949169+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "trim_customer",
+      "stepType": "CallMethod",
+      "stepName": "Trim customer",
+      "status": 0,
+      "durationMs": 1,
+      "inputSnapshot": {
+        "name": "Customer",
+        "value": ""
+      },
+      "outputSnapshot": {
+        "value": ""
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-101",
+          "Customer": "",
+          "Amount": "80.00",
+          "Status": "paid"
+        },
+        "Customer": ""
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6950157+00:00",
+      "endedAt": "2026-12-25T07:44:47.6968327+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "keep_valid",
+      "stepType": "If",
+      "stepName": "Keep valid invoice",
+      "status": 0,
+      "durationMs": 0,
+      "inputSnapshot": {},
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-101",
+          "Customer": "",
+          "Amount": "80.00",
+          "Status": "paid"
+        },
+        "Customer": ""
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6969856+00:00",
+      "endedAt": "2026-12-25T07:44:47.6976919+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "trim_customer",
+      "stepType": "CallMethod",
+      "stepName": "Trim customer",
+      "status": 0,
+      "durationMs": 1,
+      "inputSnapshot": {
+        "name": "Customer",
+        "value": "Ada"
+      },
+      "outputSnapshot": {
+        "value": "Ada"
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-102",
+          "Customer": "Ada",
+          "Amount": "abc",
+          "Status": "open"
+        },
+        "Customer": "Ada"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6978126+00:00",
+      "endedAt": "2026-12-25T07:44:47.6989812+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "keep_valid",
+      "stepType": "If",
+      "stepName": "Keep valid invoice",
+      "status": 0,
+      "durationMs": 1,
+      "inputSnapshot": {},
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-102",
+          "Customer": "Ada",
+          "Amount": "abc",
+          "Status": "open"
+        },
+        "Customer": "Ada"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6990939+00:00",
+      "endedAt": "2026-12-25T07:44:47.7002837+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "trim_customer",
+      "stepType": "CallMethod",
+      "stepName": "Trim customer",
+      "status": 0,
+      "durationMs": 0,
+      "inputSnapshot": {
+        "name": "Customer",
+        "value": "Linus"
+      },
+      "outputSnapshot": {
+        "value": "Linus"
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-103",
+          "Customer": "Linus",
+          "Amount": "45.50",
+          "Status": "paid"
+        },
+        "Customer": "Linus"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7003839+00:00",
+      "endedAt": "2026-12-25T07:44:47.7013263+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "append_clean",
+      "stepType": "CallMethod",
+      "stepName": "Append cleaned row",
+      "status": 0,
+      "durationMs": 0,
+      "inputSnapshot": {
+        "name": "Cleaned",
+        "value": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          }
+        ]
+      },
+      "outputSnapshot": {
+        "value": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          }
+        ]
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-103",
+          "Customer": "Linus",
+          "Amount": "45.50",
+          "Status": "paid"
+        },
+        "Customer": "Linus"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7024703+00:00",
+      "endedAt": "2026-12-25T07:44:47.7027868+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "keep_valid",
+      "stepType": "If",
+      "stepName": "Keep valid invoice",
+      "status": 0,
+      "durationMs": 1,
+      "inputSnapshot": {},
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-103",
+          "Customer": "Linus",
+          "Amount": "45.50",
+          "Status": "paid"
+        },
+        "Customer": "Linus"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7014252+00:00",
+      "endedAt": "2026-12-25T07:44:47.7029085+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "trim_customer",
+      "stepType": "CallMethod",
+      "stepName": "Trim customer",
+      "status": 0,
+      "durationMs": 0,
+      "inputSnapshot": {
+        "name": "Customer",
+        "value": "Bea"
+      },
+      "outputSnapshot": {
+        "value": "Bea"
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7029976+00:00",
+      "endedAt": "2026-12-25T07:44:47.7039097+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "append_clean",
+      "stepType": "CallMethod",
+      "stepName": "Append cleaned row",
+      "status": 0,
+      "durationMs": 0,
+      "inputSnapshot": {
+        "name": "Cleaned",
+        "value": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ]
+      },
+      "outputSnapshot": {
+        "value": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ]
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.705054+00:00",
+      "endedAt": "2026-12-25T07:44:47.7053996+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "keep_valid",
+      "stepType": "If",
+      "stepName": "Keep valid invoice",
+      "status": 0,
+      "durationMs": 1,
+      "inputSnapshot": {},
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7040135+00:00",
+      "endedAt": "2026-12-25T07:44:47.7055412+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "clean_rows",
+      "stepType": "ForEach",
+      "stepName": "Clean and keep valid rows",
+      "status": 0,
+      "durationMs": 46,
+      "inputSnapshot": {},
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.6593723+00:00",
+      "endedAt": "2026-12-25T07:44:47.7056395+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "assert_clean_count",
+      "stepType": "CallMethod",
+      "stepName": "Assert cleaned count",
+      "status": 0,
+      "durationMs": 0,
+      "inputSnapshot": {
+        "expected": "3",
+        "actual": 3
+      },
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7057129+00:00",
+      "endedAt": "2026-12-25T07:44:47.7064072+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "write_csv",
+      "stepType": "CallMethod",
+      "stepName": "Write cleaned CSV",
+      "status": 0,
+      "durationMs": 4,
+      "inputSnapshot": {
+        "path": "demo-output/bf2-clean.csv",
+        "rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ]
+      },
+      "outputSnapshot": {
+        "path": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\demo-output\\bf2-clean.csv"
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7065769+00:00",
+      "endedAt": "2026-12-25T07:44:47.7114505+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "write_excel",
+      "stepType": "CallMethod",
+      "stepName": "Write cleaned Excel",
+      "status": 0,
+      "durationMs": 390,
+      "inputSnapshot": {
+        "path": "demo-output/bf2-clean.xlsx",
+        "rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "sheet": "Clean"
+      },
+      "outputSnapshot": {
+        "path": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\demo-output\\bf2-clean.xlsx"
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea"
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:47.7116888+00:00",
+      "endedAt": "2026-12-25T07:44:48.1018667+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "read_excel",
+      "stepType": "CallMethod",
+      "stepName": "Read cleaned Excel",
+      "status": 0,
+      "durationMs": 354,
+      "inputSnapshot": {
+        "path": "demo-output/bf2-clean.xlsx",
+        "sheet": "Clean"
+      },
+      "outputSnapshot": {
+        "rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "rowCount": 3
+      },
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea",
+        "ExcelCount": 3
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:48.1020933+00:00",
+      "endedAt": "2026-12-25T07:44:48.4561648+00:00",
+      "handled": false
+    },
+    {
+      "stepId": "assert_excel_count",
+      "stepType": "CallMethod",
+      "stepName": "Assert Excel count",
+      "status": 0,
+      "durationMs": 4,
+      "inputSnapshot": {
+        "expected": "3",
+        "actual": 3
+      },
+      "outputSnapshot": {},
+      "variableSnapshot": {
+        "InputCsv": "C:\\Users\\menghl2\\WorkSpace\\Projects\\Platform\\RPA\\samples\\packages\\bf2-invoice-clean\\assets\\invoices.csv",
+        "OutputCsv": "demo-output/bf2-clean.csv",
+        "OutputExcel": "demo-output/bf2-clean.xlsx",
+        "Cleaned": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "ExpectedCount": "3",
+        "Rows": [
+          {
+            "Id": "INV-100",
+            "Customer": "Ada",
+            "Amount": "120.00",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-101",
+            "Customer": "",
+            "Amount": "80.00",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-102",
+            "Customer": "Ada",
+            "Amount": "abc",
+            "Status": "open"
+          },
+          {
+            "Id": "INV-103",
+            "Customer": "Linus",
+            "Amount": "45.50",
+            "Status": "paid"
+          },
+          {
+            "Id": "INV-104",
+            "Customer": "Bea",
+            "Amount": "19.00",
+            "Status": "open"
+          }
+        ],
+        "InputCount": 5,
+        "Row": {
+          "Id": "INV-104",
+          "Customer": "Bea",
+          "Amount": "19.00",
+          "Status": "open"
+        },
+        "Customer": "Bea",
+        "ExcelCount": 3
+      },
+      "errorCode": null,
+      "errorMessage": null,
+      "diagnostics": {},
+      "startedAt": "2026-12-25T07:44:48.4563638+00:00",
+      "endedAt": "2026-12-25T07:44:48.4611528+00:00",
+      "handled": false
+    }
+  ]
+}

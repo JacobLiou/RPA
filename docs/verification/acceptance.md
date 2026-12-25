@@ -15,8 +15,8 @@
 
 | 条目 | 证明 |
 |---|---|
-| 发布带参数流程包 | 存在可被 Runner 打开的已发布资产 |
-| 操作员只使用 Runner | 验收过程不打开设计器、不编辑流程 |
-| 一次标准运行 | 操作员填参、启动、看到成功或失败结果 |
+| 发布带参数流程包 | `samples/packages/bf2-invoice-clean` 可被 Runner 与 CLI 打开；Studio 发布走 `StudioPackagePublisher` |
+| 操作员只使用 Runner | Runner 主视图无步骤/选择器编辑、无断点单步；`PackageCatalog` 只列出含 manifest 的目录包（`tests/Runner_Tests.cs`） |
+| 一次标准运行 | `OperatorRunService` 选包 → 填参 → 运行 → 成功/失败摘要 + 输出文件 + 诊断报告路径；连续复跑 3 次以 CLI `run-package` 报告为准 |
 
 仓库级回归仍以 `dotnet build` 与 `dotnet test` 为底线；产品验收以本节标杆流证据为准。

@@ -36,7 +36,7 @@ Studio 是第一用户的工作台，基于现有 `src/FlowDesigner` 演进。�
 - 变量监视
 - 失败步骤展示截图、selector、输入输出
 
-调试执行走 Runtime，打开 headed 浏览器或真实桌面会话，便于工程师看见现场。当前实现已在 Studio 提供上述调试入口；`FlowRunnerGUI` 仍待收敛为操作员 Runner。
+调试执行走 Runtime，打开 headed 浏览器或真实桌面会话，便于工程师看见现场。当前实现已在 Studio 提供上述调试入口；`FlowRunnerGUI` 已收敛为操作员 Runner（见 [runner.md](runner.md)）。
 
 ### 凭据
 

@@ -46,7 +46,7 @@ powershell -File samples/run-demos.ps1
 dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf2-invoice-clean
 ```
 
-更多可运行案例见 [samples/README.md](samples/README.md)。打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或 `FlowRunnerGUI`。Studio 可加载标杆流和 `samples/demos` 流程并调试运行。
+更多可运行案例见 [samples/README.md](samples/README.md)。打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或操作员 Runner（`FlowRunnerGUI`）。Studio 可加载标杆流和 `samples/demos` 流程并调试运行、发布目录包；Runner 扫描发布目录（配置键 `Runner:PackageDirectory`，默认 `packages`，可指向 `samples/packages` 体验），操作员选包、填参、启动并查看成功/失败、输出文件与诊断报告。
 
 ## 文档入口
 

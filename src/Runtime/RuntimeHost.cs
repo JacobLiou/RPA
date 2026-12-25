@@ -116,6 +116,7 @@ public sealed class RuntimeHost : IDisposable
         BindRelativePaths(package.EntryFlow, package.PackageDirectory);
         var parameters = package.CreateRunParameters(request.Parameters);
         BindParameterPaths(parameters, package.PackageDirectory);
+        BindDeclaredOutputPaths(parameters, package.Manifest, package.PackageDirectory);
         return await RunAsync(package.EntryFlow, new RuntimeRunRequest
         {
             Parameters = parameters,
@@ -277,5 +278,33 @@ public sealed class RuntimeHost : IDisposable
 
         var candidate = Path.GetFullPath(Path.Combine(root, text));
         return File.Exists(candidate) || Directory.Exists(candidate) ? candidate : null;
+    }
+
+    /// <summary>
+    /// manifest 声明的输出是写目标，运行前尚不存在，不能按“存在才绑定”处理；
+    /// 相对输出路径一律绑定到包根目录，保证目录包自包含、Runner 能列出输出文件。
+    /// </summary>
+    private static void BindDeclaredOutputPaths(
+        Dictionary<string, object?> parameters,
+        Persistence.FlowPackageManifest manifest,
+        string root)
+    {
+        foreach (var output in manifest.Outputs)
+        {
+            if (!parameters.TryGetValue(output.Name, out var value))
+            {
+                continue;
+            }
+
+            var text = value?.ToString();
+            if (string.IsNullOrWhiteSpace(text) ||
+                Path.IsPathRooted(text) ||
+                text.Contains("://", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            parameters[output.Name] = Path.GetFullPath(Path.Combine(root, text));
+        }
     }
 }
