@@ -723,10 +723,12 @@ public sealed class FlowRunner
         }
 
         var resolved = VariableResolver.ResolveNode(itemsNode, context.Variables, _evaluator);
-        if (resolved is not IEnumerable<object?> items)
+        if (resolved is string || resolved is not System.Collections.IEnumerable enumerable)
         {
             throw new InvalidOperationException("ForEach inputs.items must be array.");
         }
+
+        var items = enumerable.Cast<object?>();
 
         var variableName = "CurrentItem";
         if (step.Inputs.TryGetValue("itemName", out var itemNameNode))

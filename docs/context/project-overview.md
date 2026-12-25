@@ -12,6 +12,7 @@
 - Contract status: schema, SecretString/sanitization, and Studio identity save are in place
 - Runtime: `src/Runtime` 已被 CLI / Designer / GUI 共用
 - ActionBrowser: `src/ActionBrowser` 已落地；样例 `samples/bf1/flow.json` 可复跑 BF-1
-- Next planning step: ActionData for BF-2
+- ActionData: `src/ActionData` 已落地；样例 `samples/bf2/flow.json` 可复跑 BF-2
+- Next planning step: ActionDesktop for BF-3
 
 Canonical code lives in `src/`. Executable evidence lives in `tests/`. Sample flows live in `samples/`.

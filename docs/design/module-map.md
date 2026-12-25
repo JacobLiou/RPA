@@ -18,7 +18,7 @@
 | `src/Runtime/RuntimeHost.cs` | 三宿主共用组合根：注册动作、加载 flow/包、注入 FlowLoader、写报告 |
 | `src/Persistence/FlowPackage.cs` | 目录包 manifest 加载与运行参数合并 |
 | `src/ActionBrowser` | Playwright 网页动作包，服务 BF-1 |
-| `src/ActionData` | 目标表格包，尚未创建 |
+| `src/ActionData` | CsvHelper + ClosedXML 表格包，服务 BF-2 |
 | `src/ActionDesktop` | 目标 FlaUI 包，尚未创建 |
 | `samples/` | Golden example flows |
 | `tests/` | Unit + sample E2E |

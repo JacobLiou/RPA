@@ -102,6 +102,32 @@ public sealed class DynamicExpressoEvaluator : IExpressionEvaluator
         interpreter.SetFunction("isNull", (Func<object?, bool>)(x => x is null));
 
         interpreter.SetFunction("coalesce", (Func<object?, object?, object?>)((a, b) => a ?? b));
+
+        interpreter.SetFunction("isNumber", (Func<object?, bool>)(x =>
+            double.TryParse(x?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out _)));
+
+        interpreter.SetFunction("append", (Func<object?, object?, object?>)Append);
+    }
+
+    private static object? Append(object? list, object? item)
+    {
+        if (list is System.Collections.IList mutable)
+        {
+            mutable.Add(item);
+            return list;
+        }
+
+        var created = new List<object?>();
+        if (list is System.Collections.IEnumerable enumerable and not string)
+        {
+            foreach (var existing in enumerable)
+            {
+                created.Add(existing);
+            }
+        }
+
+        created.Add(item);
+        return created;
     }
 
     private static object? ToExpressoValue(object? value)

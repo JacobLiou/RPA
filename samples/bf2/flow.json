@@ -1,0 +1,132 @@
+{
+  "flowId": "bf2_invoice_clean",
+  "name": "BF-2 Invoice Clean And Export",
+  "version": "1.0.0",
+  "variables": {
+    "InputCsv": "samples/bf2/invoices.csv",
+    "OutputCsv": "demo-output/bf2-clean.csv",
+    "OutputExcel": "demo-output/bf2-clean.xlsx",
+    "Cleaned": [],
+    "ExpectedCount": 3
+  },
+  "steps": [
+    {
+      "id": "read_csv",
+      "name": "Read invoice CSV",
+      "type": "CallMethod",
+      "action": "ReadCsv",
+      "inputs": {
+        "path": "{{InputCsv}}"
+      },
+      "outputs": {
+        "rows": "Rows",
+        "rowCount": "InputCount"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "clean_rows",
+      "name": "Clean and keep valid rows",
+      "type": "ForEach",
+      "inputs": {
+        "items": "{{Rows}}",
+        "itemName": "Row"
+      },
+      "bodySteps": [
+        {
+          "id": "trim_customer",
+          "name": "Trim customer",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": {
+            "name": "Customer",
+            "value": "=toString(Row.Customer).Trim()"
+          },
+          "timeoutMs": 3000
+        },
+        {
+          "id": "keep_valid",
+          "name": "Keep valid invoice",
+          "type": "If",
+          "inputs": {
+            "condition": "len(Customer) > 0 && isNumber(Row.Amount)"
+          },
+          "thenSteps": [
+            {
+              "id": "append_clean",
+              "name": "Append cleaned row",
+              "type": "CallMethod",
+              "action": "SetVariable",
+              "inputs": {
+                "name": "Cleaned",
+                "value": "=append(Cleaned, Row)"
+              },
+              "timeoutMs": 3000
+            }
+          ],
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_clean_count",
+      "name": "Assert cleaned count",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "{{ExpectedCount}}",
+        "actual": "=len(Cleaned)"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "write_csv",
+      "name": "Write cleaned CSV",
+      "type": "CallMethod",
+      "action": "WriteCsv",
+      "inputs": {
+        "path": "{{OutputCsv}}",
+        "rows": "{{Cleaned}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "write_excel",
+      "name": "Write cleaned Excel",
+      "type": "CallMethod",
+      "action": "WriteExcel",
+      "inputs": {
+        "path": "{{OutputExcel}}",
+        "rows": "{{Cleaned}}",
+        "sheet": "Clean"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "read_excel",
+      "name": "Read cleaned Excel",
+      "type": "CallMethod",
+      "action": "ReadExcel",
+      "inputs": {
+        "path": "{{OutputExcel}}",
+        "sheet": "Clean"
+      },
+      "outputs": {
+        "rowCount": "ExcelCount"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_excel_count",
+      "name": "Assert Excel count",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "{{ExpectedCount}}",
+        "actual": "{{ExcelCount}}"
+      },
+      "timeoutMs": 3000
+    }
+  ]
+}

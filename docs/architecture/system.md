@@ -1,6 +1,6 @@
 # System architecture
 
-状态：目标架构已确认。Runtime 与 ActionBrowser 已落地；数据 / 桌面动作包尚未创建。  
+状态：目标架构已确认。Runtime、ActionBrowser、ActionData 已落地；桌面动作包尚未创建。  
 日期：2026-12-25  
 服务对象：[benchmark-flows.md](../prd/benchmark-flows.md)、[acceptance.md](../prd/acceptance.md)
 
@@ -47,11 +47,11 @@ ActionSdk  ActionBuiltin ActionBrowser ActionDesktop ActionData
 |---|---|---|
 | `src/ActionSdk` | 动作契约、元数据、注册表、`SecretString`；后续插件加载 | 契约、注册表与 `SecretString` 已落地 |
 | `src/FlowEngine` | DSL、表达式、控制流、调试门闩、快照、诊断字段 | 引擎可用；快照已脱敏；失败步骤可带 Diagnostics |
-| `src/Runtime` | 三宿主共用组合根 | 已创建；CLI / Designer / GUI 均通过 RuntimeHost 执行，并注册 ActionBrowser |
+| `src/Runtime` | 三宿主共用组合根 | 已创建；CLI / Designer / GUI 均通过 RuntimeHost 执行，并注册 ActionBrowser 与 ActionData |
 | `src/ActionBuiltin` | 文件、HTTP、断言、变量、进程 | 已有；`WriteFile` 可将对象内容写成 JSON |
 | `src/ActionBrowser` | Playwright，服务 BF-1 | 已创建；默认 `channel: msedge`，会话键 `browser:default` |
 | `src/ActionDesktop` | FlaUI UIA3，服务 BF-3 | 尚未创建 |
-| `src/ActionData` | CsvHelper + ClosedXML，服务 BF-2 | 尚未创建 |
+| `src/ActionData` | CsvHelper + ClosedXML，服务 BF-2 | 已创建；ReadCsv/WriteCsv/ReadExcel/WriteExcel |
 | `src/ScriptHost` | Python 执行 | 已有 |
 | `src/Persistence` | flow JSON、schema、目录包、报告 | schema 已覆盖 InvokeFlow/selector；报告写出前脱敏 |
 | `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 保存已保留流程身份与变量；仍是图/JSON 编辑器 |

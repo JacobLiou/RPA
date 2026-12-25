@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Runtime", "src\Runtime\Runt
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ActionBrowser", "src\ActionBrowser\ActionBrowser.csproj", "{897D54CA-5C97-4D25-BC9F-6FF24C595963}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ActionData", "src\ActionData\ActionData.csproj", "{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -169,6 +171,18 @@ Global
 		{897D54CA-5C97-4D25-BC9F-6FF24C595963}.Release|x64.Build.0 = Release|Any CPU
 		{897D54CA-5C97-4D25-BC9F-6FF24C595963}.Release|x86.ActiveCfg = Release|Any CPU
 		{897D54CA-5C97-4D25-BC9F-6FF24C595963}.Release|x86.Build.0 = Release|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Debug|x64.Build.0 = Debug|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Debug|x86.Build.0 = Debug|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Release|x64.ActiveCfg = Release|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Release|x64.Build.0 = Release|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Release|x86.ActiveCfg = Release|Any CPU
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -176,5 +190,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{6DCAB2E7-55FF-45D5-A4A3-94E3B1FADF2A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{897D54CA-5C97-4D25-BC9F-6FF24C595963} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{E187EE4E-C3C7-49C8-B5B8-0F036A5CA863} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
