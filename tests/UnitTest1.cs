@@ -248,8 +248,10 @@ public sealed class UnitTests
             ]
         };
         var context = new FlowExecutionContext();
-        await runner.RunAsync(flow, context);
+        var result = await runner.RunAsync(flow, context);
         Assert.Equal("handled", context.Variables["Handled"]);
+        Assert.True(result.Success);
+        Assert.Contains(result.Steps, s => s.StepId == "try1" && s.Handled);
     }
 
     [Fact]
@@ -349,6 +351,14 @@ public sealed class UnitTests
             CancellationToken.None);
         Assert.True(result.Success);
         Assert.Equal("hello", result.Outputs["content"]);
+    }
+
+    [Fact]
+    public void PythonCommandResolver_FindsRunnableInterpreter()
+    {
+        var resolved = PythonCommandResolver.Resolve("python");
+        Assert.False(string.IsNullOrWhiteSpace(resolved));
+        Assert.True(File.Exists(resolved), $"Resolved Python was not an executable path: {resolved}");
     }
 
     [Fact]

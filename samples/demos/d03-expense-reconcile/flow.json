@@ -1,0 +1,195 @@
+{
+  "flowId": "demo_d03_expense_reconcile",
+  "name": "D03 发票与回款核对",
+  "version": "1.0.0",
+  "variables": {
+    "InvoiceCsv": "samples/demos/d03-expense-reconcile/invoices.csv",
+    "PaymentCsv": "samples/demos/d03-expense-reconcile/payments.csv",
+    "MatchedExcel": "demo-output/d03-matched.xlsx",
+    "ExceptionCsv": "demo-output/d03-exceptions.csv",
+    "Matched": [],
+    "Exceptions": []
+  },
+  "steps": [
+    {
+      "id": "read_invoices",
+      "name": "读取发票",
+      "type": "CallMethod",
+      "action": "ReadCsv",
+      "inputs": { "path": "{{InvoiceCsv}}" },
+      "outputs": { "rows": "Invoices", "rowCount": "InvoiceCount" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "read_payments",
+      "name": "读取回款",
+      "type": "CallMethod",
+      "action": "ReadCsv",
+      "inputs": { "path": "{{PaymentCsv}}" },
+      "outputs": { "rows": "Payments", "rowCount": "PaymentCount" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "match_invoices",
+      "name": "逐张发票匹配回款",
+      "type": "ForEach",
+      "inputs": {
+        "items": "{{Invoices}}",
+        "itemName": "Invoice"
+      },
+      "bodySteps": [
+        {
+          "id": "reset_flags",
+          "name": "重置匹配标记",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "Found", "value": false },
+          "timeoutMs": 3000
+        },
+        {
+          "id": "reset_amount",
+          "name": "重置金额标记",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "AmountOk", "value": false },
+          "timeoutMs": 3000
+        },
+        {
+          "id": "scan_payments",
+          "name": "扫描回款",
+          "type": "ForEach",
+          "inputs": {
+            "items": "{{Payments}}",
+            "itemName": "Payment"
+          },
+          "bodySteps": [
+            {
+              "id": "same_invoice",
+              "name": "发票号相同则核对金额",
+              "type": "If",
+              "inputs": {
+                "condition": "toString(Payment.InvoiceId) == toString(Invoice.InvoiceId)"
+              },
+              "thenSteps": [
+                {
+                  "id": "mark_found",
+                  "name": "标记已找到回款",
+                  "type": "CallMethod",
+                  "action": "SetVariable",
+                  "inputs": { "name": "Found", "value": true },
+                  "timeoutMs": 3000
+                },
+                {
+                  "id": "check_amount",
+                  "name": "金额一致则标记成功",
+                  "type": "If",
+                  "inputs": {
+                    "condition": "toString(Payment.PaidAmount) == toString(Invoice.Amount)"
+                  },
+                  "thenSteps": [
+                    {
+                      "id": "mark_amount_ok",
+                      "name": "金额匹配",
+                      "type": "CallMethod",
+                      "action": "SetVariable",
+                      "inputs": { "name": "AmountOk", "value": true },
+                      "timeoutMs": 3000
+                    }
+                  ],
+                  "timeoutMs": 3000
+                }
+              ],
+              "timeoutMs": 3000
+            }
+          ],
+          "timeoutMs": 10000
+        },
+        {
+          "id": "classify_invoice",
+          "name": "归入匹配或异常",
+          "type": "If",
+          "inputs": {
+            "condition": "Found && AmountOk"
+          },
+          "thenSteps": [
+            {
+              "id": "append_matched",
+              "name": "加入匹配清单",
+              "type": "CallMethod",
+              "action": "SetVariable",
+              "inputs": { "name": "Matched", "value": "=append(Matched, Invoice)" },
+              "timeoutMs": 3000
+            }
+          ],
+          "elseSteps": [
+            {
+              "id": "append_exception",
+              "name": "加入异常清单",
+              "type": "CallMethod",
+              "action": "SetVariable",
+              "inputs": { "name": "Exceptions", "value": "=append(Exceptions, Invoice)" },
+              "timeoutMs": 3000
+            }
+          ],
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 20000
+    },
+    {
+      "id": "set_counts",
+      "name": "统计匹配与异常",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": { "name": "MatchedCount", "value": "=len(Matched)" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "set_exception_count",
+      "name": "统计异常数量",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": { "name": "ExceptionCount", "value": "=len(Exceptions)" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "assert_matched",
+      "name": "断言匹配 2 笔",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": { "expected": "2", "actual": "{{MatchedCount}}" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "assert_exceptions",
+      "name": "断言异常 2 笔",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": { "expected": "2", "actual": "{{ExceptionCount}}" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "write_matched",
+      "name": "写出匹配 Excel",
+      "type": "CallMethod",
+      "action": "WriteExcel",
+      "inputs": {
+        "path": "{{MatchedExcel}}",
+        "rows": "{{Matched}}",
+        "sheet": "Matched"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "write_exceptions",
+      "name": "写出异常 CSV",
+      "type": "CallMethod",
+      "action": "WriteCsv",
+      "inputs": {
+        "path": "{{ExceptionCsv}}",
+        "rows": "{{Exceptions}}"
+      },
+      "timeoutMs": 10000
+    }
+  ]
+}

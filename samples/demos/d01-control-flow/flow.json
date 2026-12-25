@@ -1,0 +1,213 @@
+{
+  "flowId": "demo_d01_control_flow",
+  "name": "D01 控制流全覆盖：循环、分支、异常、子流程",
+  "version": "1.0.0",
+  "variables": {
+    "UserName": "Ada",
+    "Counter": 0,
+    "Kept": [],
+    "Items": ["alpha", "skip", "keep-1", "keep-2", "stop", "keep-3"],
+    "ReportPath": "demo-output/d01-report.txt"
+  },
+  "steps": [
+    {
+      "id": "count_up",
+      "name": "While 累加到 3",
+      "type": "While",
+      "inputs": {
+        "condition": "Counter < 3",
+        "maxIterations": 10
+      },
+      "bodySteps": [
+        {
+          "id": "inc_counter",
+          "name": "Counter + 1",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": {
+            "name": "Counter",
+            "value": "=Counter + 1"
+          },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_counter",
+      "name": "断言 Counter=3",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "3",
+        "actual": "{{Counter}}"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "scan_items",
+      "name": "ForEach + Continue/Break",
+      "type": "ForEach",
+      "inputs": {
+        "items": "{{Items}}",
+        "itemName": "Item"
+      },
+      "bodySteps": [
+        {
+          "id": "maybe_continue",
+          "name": "跳过 skip",
+          "type": "If",
+          "inputs": {
+            "condition": "Item == \"skip\""
+          },
+          "thenSteps": [
+            {
+              "id": "do_continue",
+              "name": "Continue",
+              "type": "CallMethod",
+              "action": "Continue",
+              "inputs": {},
+              "timeoutMs": 3000
+            }
+          ],
+          "timeoutMs": 3000
+        },
+        {
+          "id": "maybe_break",
+          "name": "遇到 stop 结束循环",
+          "type": "If",
+          "inputs": {
+            "condition": "Item == \"stop\""
+          },
+          "thenSteps": [
+            {
+              "id": "do_break",
+              "name": "Break",
+              "type": "CallMethod",
+              "action": "Break",
+              "inputs": {},
+              "timeoutMs": 3000
+            }
+          ],
+          "timeoutMs": 3000
+        },
+        {
+          "id": "keep_item",
+          "name": "保留当前项",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": {
+            "name": "Kept",
+            "value": "=append(Kept, Item)"
+          },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 10000
+    },
+    {
+      "id": "set_kept_count",
+      "name": "记录保留数量",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": {
+        "name": "KeptCount",
+        "value": "=len(Kept)"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "assert_kept",
+      "name": "断言保留 3 项",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "3",
+        "actual": "{{KeptCount}}"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "guarded_assert",
+      "name": "TryCatch 捕获断言失败",
+      "type": "TryCatch",
+      "trySteps": [
+        {
+          "id": "force_fail",
+          "name": "故意失败",
+          "type": "CallMethod",
+          "action": "AssertEquals",
+          "inputs": {
+            "expected": "ok",
+            "actual": "no"
+          },
+          "timeoutMs": 3000
+        }
+      ],
+      "catchSteps": [
+        {
+          "id": "mark_caught",
+          "name": "记录已捕获",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": {
+            "name": "Caught",
+            "value": "yes"
+          },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 5000
+    },
+    {
+      "id": "invoke_child",
+      "name": "调用问候子流程",
+      "type": "InvokeFlow",
+      "inputs": {
+        "flowPath": "child-greet.json",
+        "variables": {
+          "UserName": "{{UserName}}"
+        }
+      },
+      "outputs": {
+        "Greeting": "Greeting"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_greeting",
+      "name": "断言问候语",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "Hello, Ada",
+        "actual": "{{Greeting}}"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "write_report",
+      "name": "写运行报告",
+      "type": "CallMethod",
+      "action": "WriteFile",
+      "inputs": {
+        "path": "{{ReportPath}}",
+        "content": "counter={{Counter}}; kept={{KeptCount}}; greeting={{Greeting}}; caught={{Caught}}"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "id": "read_report",
+      "name": "回读报告",
+      "type": "CallMethod",
+      "action": "ReadFile",
+      "inputs": {
+        "path": "{{ReportPath}}"
+      },
+      "outputs": {
+        "content": "ReportText"
+      },
+      "timeoutMs": 5000
+    }
+  ]
+}

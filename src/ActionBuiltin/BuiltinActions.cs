@@ -347,6 +347,11 @@ public sealed class WriteFileAction : IActionHandler
         var path = pathValue.ToString()!;
         var content = SerializeWriteContent(contentValue);
         var append = request.Inputs.TryGetValue("append", out var appendVal) && Convert.ToBoolean(appendVal?.ToString());
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
 
         if (append)
         {

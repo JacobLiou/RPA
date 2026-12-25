@@ -16,7 +16,7 @@ public sealed class PythonScriptExecutor
     public PythonScriptExecutor(string pythonCommand = "python", string? allowedRootDirectory = null,
         ILogger<PythonScriptExecutor>? logger = null)
     {
-        _pythonCommand = pythonCommand;
+        _pythonCommand = PythonCommandResolver.Resolve(pythonCommand);
         _allowedRootDirectory = Path.GetFullPath(
             string.IsNullOrWhiteSpace(allowedRootDirectory) ? Directory.GetCurrentDirectory() : allowedRootDirectory);
         _logger = logger ?? NullLoggerFactory.Instance.CreateLogger<PythonScriptExecutor>();
@@ -200,5 +200,167 @@ public sealed class RunScriptAction : IActionHandler
         }
 
         return clone;
+    }
+}
+
+public static class PythonCommandResolver
+{
+    public static string Resolve(string? configured)
+    {
+        var requested = string.IsNullOrWhiteSpace(configured) ? "python" : configured.Trim();
+        if (TryResolveExecutable(requested, out var resolved))
+        {
+            return resolved;
+        }
+
+        foreach (var fallback in new[] { "python", "python3" })
+        {
+            if (fallback.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (TryResolveExecutable(fallback, out resolved))
+            {
+                return resolved;
+            }
+        }
+
+        var fromLauncher = TryResolveFromPyLauncher();
+        if (!string.IsNullOrWhiteSpace(fromLauncher))
+        {
+            return fromLauncher;
+        }
+
+        foreach (var candidate in EnumerateWellKnownInstalls())
+        {
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return requested;
+    }
+
+    private static bool TryResolveExecutable(string command, out string resolved)
+    {
+        resolved = command;
+        if (Path.IsPathRooted(command))
+        {
+            return File.Exists(command);
+        }
+
+        var names = command.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? new[] { command }
+            : new[] { command + ".exe", command };
+
+        var pathValue = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        foreach (var directory in pathValue.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            foreach (var name in names)
+            {
+                try
+                {
+                    var candidate = Path.Combine(directory.Trim().Trim('"'), name);
+                    if (File.Exists(candidate))
+                    {
+                        resolved = candidate;
+                        return true;
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    // Ignore invalid PATH entries.
+                }
+            }
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            var windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            foreach (var name in names)
+            {
+                var candidate = Path.Combine(windowsDir, name);
+                if (File.Exists(candidate))
+                {
+                    resolved = candidate;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static string? TryResolveFromPyLauncher()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        var launcher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "py.exe");
+        if (!File.Exists(launcher))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = launcher,
+                    Arguments = "-3 -c \"import sys; print(sys.executable)\"",
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            };
+            process.Start();
+            var output = process.StandardOutput.ReadToEnd().Trim();
+            process.WaitForExit(5000);
+            if (process.ExitCode == 0 && File.Exists(output))
+            {
+                return output;
+            }
+        }
+        catch
+        {
+            // Fall through to well-known install locations.
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<string> EnumerateWellKnownInstalls()
+    {
+        var roots = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Python")
+        };
+
+        foreach (var root in roots.Where(r => !string.IsNullOrWhiteSpace(r) && Directory.Exists(r)))
+        {
+            IEnumerable<string> directories;
+            try
+            {
+                directories = Directory.EnumerateDirectories(root, "Python*");
+            }
+            catch (IOException)
+            {
+                continue;
+            }
+
+            foreach (var directory in directories)
+            {
+                yield return Path.Combine(directory, "python.exe");
+            }
+        }
     }
 }

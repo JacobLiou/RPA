@@ -28,7 +28,7 @@ knowledge/         辅助知识
 
 ## 构建与测试
 
-需要 .NET 9 SDK。脚本样例需要本机 `python`。
+需要 .NET 9 SDK。脚本样例需要本机 Python（`python`、`python3` 或 Windows `py` 均可）。
 
 ```powershell
 dotnet build RpaPlatform.sln
@@ -42,9 +42,10 @@ dotnet run --project src/FlowRunnerCli -- run samples/flow-01-basic.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf1/flow.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf2/flow.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf3/flow.json
+powershell -File samples/run-demos.ps1
 ```
 
-打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或 `FlowRunnerGUI`。Studio 可加载 `samples/bf1`、`samples/bf2`、`samples/bf3` 流程并调试运行。
+更多可运行案例见 [samples/README.md](samples/README.md)。打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或 `FlowRunnerGUI`。Studio 可加载标杆流和 `samples/demos` 流程并调试运行。
 
 ## 文档入口
 

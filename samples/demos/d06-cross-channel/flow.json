@@ -1,0 +1,211 @@
+{
+  "flowId": "demo_d06_cross_channel",
+  "name": "D06 数据清洗后回查网页门户",
+  "version": "1.0.0",
+  "variables": {
+    "InputCsv": "samples/bf2/invoices.csv",
+    "SiteUrl": "samples/demos/site/index.html",
+    "UserName": "ada",
+    "Password": "demo-pass",
+    "Headless": true,
+    "Cleaned": [],
+    "ReportPath": "demo-output/d06-cross.json"
+  },
+  "steps": [
+    {
+      "id": "read_csv",
+      "name": "读取发票 CSV",
+      "type": "CallMethod",
+      "action": "ReadCsv",
+      "inputs": { "path": "{{InputCsv}}" },
+      "outputs": { "rows": "Rows", "rowCount": "InputCount" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "clean_rows",
+      "name": "清洗有效发票",
+      "type": "ForEach",
+      "inputs": { "items": "{{Rows}}", "itemName": "Row" },
+      "bodySteps": [
+        {
+          "id": "trim_customer",
+          "name": "去掉客户名空白",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "Customer", "value": "=toString(Row.Customer).Trim()" },
+          "timeoutMs": 3000
+        },
+        {
+          "id": "keep_valid",
+          "name": "保留有效行",
+          "type": "If",
+          "inputs": { "condition": "len(Customer) > 0 && isNumber(Row.Amount)" },
+          "thenSteps": [
+            {
+              "id": "append_clean",
+              "name": "加入清洗结果",
+              "type": "CallMethod",
+              "action": "SetVariable",
+              "inputs": { "name": "Cleaned", "value": "=append(Cleaned, Row)" },
+              "timeoutMs": 3000
+            }
+          ],
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 10000
+    },
+    {
+      "id": "set_cleaned_count",
+      "name": "统计清洗条数",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": { "name": "CleanedCount", "value": "=len(Cleaned)" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "assert_cleaned",
+      "name": "断言清洗 3 条",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": { "expected": "3", "actual": "{{CleanedCount}}" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "open_browser",
+      "name": "打开浏览器",
+      "type": "CallMethod",
+      "action": "BrowserOpen",
+      "inputs": { "headless": "{{Headless}}", "channel": "msedge" },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "goto_login",
+      "name": "打开登录页",
+      "type": "CallMethod",
+      "action": "WebNavigate",
+      "inputs": { "url": "{{SiteUrl}}" },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "type_user",
+      "name": "输入用户名",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#username" },
+        "text": "{{UserName}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "type_password",
+      "name": "输入密码",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#password" },
+        "text": "{{Password}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_login",
+      "name": "登录",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": { "selector": { "by": "css", "value": "#login" } },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "wait_query",
+      "name": "等待查询页",
+      "type": "CallMethod",
+      "action": "WebWaitFor",
+      "inputs": { "selector": { "by": "css", "value": "#query", "timeoutMs": 10000 } },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "type_query",
+      "name": "按客户 Ada 查询未结发票",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#query" },
+        "text": "Ada"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "select_open",
+      "name": "筛选 open",
+      "type": "CallMethod",
+      "action": "WebSelect",
+      "inputs": {
+        "selector": { "by": "css", "value": "#status-filter" },
+        "value": "open"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_search",
+      "name": "查询",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": { "selector": { "by": "css", "value": "#search" } },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "wait_results",
+      "name": "等待结果表",
+      "type": "CallMethod",
+      "action": "WebWaitFor",
+      "inputs": { "selector": { "by": "css", "value": "#results tbody tr", "timeoutMs": 10000 } },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "extract_table",
+      "name": "提取网页结果",
+      "type": "CallMethod",
+      "action": "WebExtractTable",
+      "inputs": { "selector": { "by": "css", "value": "#results" } },
+      "outputs": { "rows": "WebRows" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "set_web_count",
+      "name": "统计网页未结条数",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": { "name": "WebOpenCount", "value": "=len(WebRows)" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "assert_web_count",
+      "name": "断言网页 Ada 未结 2 条",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": { "expected": "2", "actual": "{{WebOpenCount}}" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "write_report",
+      "name": "写出交叉核对报告",
+      "type": "CallMethod",
+      "action": "WriteFile",
+      "inputs": {
+        "path": "{{ReportPath}}",
+        "content": "{\"cleanedCount\": {{CleanedCount}}, \"webOpenCount\": {{WebOpenCount}}}"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "id": "close_browser",
+      "name": "关闭浏览器",
+      "type": "CallMethod",
+      "action": "BrowserClose",
+      "inputs": {},
+      "timeoutMs": 10000
+    }
+  ]
+}

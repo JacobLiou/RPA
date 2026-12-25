@@ -167,7 +167,8 @@ public sealed class RunReportWriter : IRunReportWriter
             ErrorMessage = step.ErrorMessage,
             Diagnostics = SnapshotSanitizer.Sanitize(step.Diagnostics),
             StartedAt = step.StartedAt,
-            EndedAt = step.EndedAt
+            EndedAt = step.EndedAt,
+            Handled = step.Handled
         };
     }
 }

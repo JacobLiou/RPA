@@ -1,0 +1,97 @@
+{
+  "flowId": "demo_d02_script_summary",
+  "name": "D02 CSV 读取 + Python 汇总",
+  "version": "1.0.0",
+  "variables": {
+    "InputCsv": "samples/bf2/invoices.csv",
+    "SummaryPath": "demo-output/d02-summary.json",
+    "ValidCsv": "demo-output/d02-valid.csv"
+  },
+  "steps": [
+    {
+      "id": "read_csv",
+      "name": "读取发票 CSV",
+      "type": "CallMethod",
+      "action": "ReadCsv",
+      "inputs": {
+        "path": "{{InputCsv}}"
+      },
+      "outputs": {
+        "rows": "Rows",
+        "rowCount": "InputCount"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_input",
+      "name": "断言输入 5 行",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "5",
+        "actual": "{{InputCount}}"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "run_summary",
+      "name": "Python 清洗并汇总",
+      "type": "CallMethod",
+      "action": "RunScript",
+      "inputs": {
+        "scriptPath": "samples/demos/d02-script-summary/summarize.py"
+      },
+      "outputs": {
+        "validCount": "ValidCount",
+        "invalidCount": "InvalidCount",
+        "totalAmount": "TotalAmount",
+        "validRows": "ValidRows"
+      },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "assert_valid",
+      "name": "断言有效 3 行",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "3",
+        "actual": "{{ValidCount}}"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "assert_invalid",
+      "name": "断言无效 2 行",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "2",
+        "actual": "{{InvalidCount}}"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "write_valid",
+      "name": "写出有效行",
+      "type": "CallMethod",
+      "action": "WriteCsv",
+      "inputs": {
+        "path": "{{ValidCsv}}",
+        "rows": "{{ValidRows}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "write_summary",
+      "name": "写出汇总 JSON",
+      "type": "CallMethod",
+      "action": "WriteFile",
+      "inputs": {
+        "path": "{{SummaryPath}}",
+        "content": "{\"validCount\": {{ValidCount}}, \"invalidCount\": {{InvalidCount}}, \"totalAmount\": {{TotalAmount}}}"
+      },
+      "timeoutMs": 5000
+    }
+  ]
+}

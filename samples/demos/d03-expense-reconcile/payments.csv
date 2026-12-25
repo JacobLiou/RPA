@@ -1,0 +1,5 @@
+InvoiceId,PaidAmount,Channel
+INV-100,120.00,bank
+INV-102,40.00,bank
+INV-103,19.00,cash
+INV-999,10.00,bank

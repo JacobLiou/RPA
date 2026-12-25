@@ -1,0 +1,149 @@
+{
+  "flowId": "demo_d05_desktop_batch",
+  "name": "D05 桌面客户端批量录入并核对条数",
+  "version": "1.0.0",
+  "variables": {
+    "ClientPath": "samples/bf3/Bf3Client/bin/Debug/net9.0-windows/Bf3Client.exe",
+    "InputCsv": "samples/demos/d05-desktop-batch/entries.csv",
+    "ScreenshotPath": "demo-output/d05-desktop.png"
+  },
+  "steps": [
+    {
+      "id": "read_entries",
+      "name": "读取待录入清单",
+      "type": "CallMethod",
+      "action": "ReadCsv",
+      "inputs": { "path": "{{InputCsv}}" },
+      "outputs": { "rows": "Entries", "rowCount": "EntryCount" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "launch_client",
+      "name": "启动桌面客户端",
+      "type": "CallMethod",
+      "action": "DesktopLaunch",
+      "inputs": { "fileName": "{{ClientPath}}" },
+      "timeoutMs": 20000
+    },
+    {
+      "id": "wait_name",
+      "name": "等待姓名框",
+      "type": "CallMethod",
+      "action": "DesktopWait",
+      "inputs": {
+        "selector": {
+          "window": { "title": "BF-3 Entry Client", "processName": "Bf3Client" },
+          "path": [{ "controlType": "Edit", "automationId": "txtName" }],
+          "timeoutMs": 10000
+        }
+      },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "enter_rows",
+      "name": "逐条录入",
+      "type": "ForEach",
+      "inputs": {
+        "items": "{{Entries}}",
+        "itemName": "Row"
+      },
+      "bodySteps": [
+        {
+          "id": "type_name",
+          "name": "输入姓名",
+          "type": "CallMethod",
+          "action": "DesktopType",
+          "inputs": {
+            "selector": {
+              "window": { "title": "BF-3 Entry Client", "processName": "Bf3Client" },
+              "path": [{ "controlType": "Edit", "automationId": "txtName" }],
+              "timeoutMs": 5000
+            },
+            "text": "{{Row.Name}}"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "type_amount",
+          "name": "输入金额",
+          "type": "CallMethod",
+          "action": "DesktopType",
+          "inputs": {
+            "selector": {
+              "window": { "title": "BF-3 Entry Client", "processName": "Bf3Client" },
+              "path": [{ "controlType": "Edit", "automationId": "txtAmount" }],
+              "timeoutMs": 5000
+            },
+            "text": "{{Row.Amount}}"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "click_submit",
+          "name": "提交",
+          "type": "CallMethod",
+          "action": "DesktopClick",
+          "inputs": {
+            "selector": {
+              "window": { "title": "BF-3 Entry Client", "processName": "Bf3Client" },
+              "path": [{ "controlType": "Button", "automationId": "btnSubmit" }],
+              "timeoutMs": 5000
+            }
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "read_result",
+          "name": "读取本次结果",
+          "type": "CallMethod",
+          "action": "DesktopGetText",
+          "inputs": {
+            "selector": {
+              "window": { "title": "BF-3 Entry Client", "processName": "Bf3Client" },
+              "path": [{ "controlType": "Text", "automationId": "lblResult" }],
+              "timeoutMs": 5000
+            }
+          },
+          "outputs": { "text": "LastResult" },
+          "timeoutMs": 10000
+        }
+      ],
+      "timeoutMs": 30000
+    },
+    {
+      "id": "read_count",
+      "name": "读取已保存条数",
+      "type": "CallMethod",
+      "action": "DesktopGetText",
+      "inputs": {
+        "selector": {
+          "window": { "title": "BF-3 Entry Client", "processName": "Bf3Client" },
+          "path": [{ "controlType": "Text", "automationId": "lblCount" }],
+          "timeoutMs": 5000
+        }
+      },
+      "outputs": { "text": "SavedCount" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_count",
+      "name": "断言录入条数",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "{{EntryCount}}",
+        "actual": "{{SavedCount}}"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "screenshot",
+      "name": "截取客户端",
+      "type": "CallMethod",
+      "action": "DesktopScreenshot",
+      "inputs": { "path": "{{ScreenshotPath}}" },
+      "outputs": { "path": "SavedScreenshot" },
+      "timeoutMs": 10000
+    }
+  ]
+}

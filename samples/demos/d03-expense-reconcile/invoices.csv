@@ -1,0 +1,5 @@
+InvoiceId,Customer,Amount
+INV-100,Ada,120.00
+INV-101,Linus,80.00
+INV-102,Ada,45.50
+INV-103,Bea,19.00

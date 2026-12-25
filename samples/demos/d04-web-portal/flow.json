@@ -1,0 +1,186 @@
+{
+  "flowId": "demo_d04_web_portal",
+  "name": "D04 网页门户：登录、查询、导出、落盘",
+  "version": "1.0.0",
+  "variables": {
+    "SiteUrl": "samples/demos/site/index.html",
+    "UserName": "ada",
+    "Password": "demo-pass",
+    "Query": "",
+    "StatusFilter": "open",
+    "ExpectedStatus": "Found 4",
+    "Headless": true,
+    "ExportCsv": "demo-output/d04-open.csv",
+    "ScreenshotPath": "demo-output/d04-portal.png"
+  },
+  "steps": [
+    {
+      "id": "open_browser",
+      "name": "打开浏览器",
+      "type": "CallMethod",
+      "action": "BrowserOpen",
+      "inputs": { "headless": "{{Headless}}", "channel": "msedge" },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "goto_login",
+      "name": "打开登录页",
+      "type": "CallMethod",
+      "action": "WebNavigate",
+      "inputs": { "url": "{{SiteUrl}}" },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "type_user",
+      "name": "输入用户名",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#username" },
+        "text": "{{UserName}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "type_password",
+      "name": "输入密码",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#password" },
+        "text": "{{Password}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_login",
+      "name": "登录",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": { "selector": { "by": "css", "value": "#login" } },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "wait_query",
+      "name": "等待查询页",
+      "type": "CallMethod",
+      "action": "WebWaitFor",
+      "inputs": { "selector": { "by": "css", "value": "#query", "timeoutMs": 10000 } },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "type_query",
+      "name": "输入关键字",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#query" },
+        "text": "{{Query}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "select_status",
+      "name": "选择状态",
+      "type": "CallMethod",
+      "action": "WebSelect",
+      "inputs": {
+        "selector": { "by": "css", "value": "#status-filter" },
+        "value": "{{StatusFilter}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_search",
+      "name": "查询",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": { "selector": { "by": "css", "value": "#search" } },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "wait_results",
+      "name": "等待结果",
+      "type": "CallMethod",
+      "action": "WebWaitFor",
+      "inputs": { "selector": { "by": "css", "value": "#results tbody tr", "timeoutMs": 10000 } },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "read_status",
+      "name": "读取查询状态",
+      "type": "CallMethod",
+      "action": "WebGetText",
+      "inputs": { "selector": { "by": "css", "value": "#status" } },
+      "outputs": { "text": "ResultStatus" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_status",
+      "name": "断言查询条数",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": { "expected": "{{ExpectedStatus}}", "actual": "{{ResultStatus}}" },
+      "timeoutMs": 5000
+    },
+    {
+      "id": "extract_table",
+      "name": "提取结果表",
+      "type": "CallMethod",
+      "action": "WebExtractTable",
+      "inputs": { "selector": { "by": "css", "value": "#results" } },
+      "outputs": { "rows": "ResultRows" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_export",
+      "name": "点击页面导出",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": { "selector": { "by": "css", "value": "#export" } },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "read_export",
+      "name": "读取导出状态",
+      "type": "CallMethod",
+      "action": "WebGetText",
+      "inputs": { "selector": { "by": "css", "value": "#export-status" } },
+      "outputs": { "text": "ExportStatus" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "assert_export",
+      "name": "断言页面已导出",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": { "expected": "= \"Exported \" + toString(len(ResultRows))", "actual": "{{ExportStatus}}" },
+      "timeoutMs": 5000
+    },
+    {
+      "id": "write_csv",
+      "name": "把结果写成 CSV",
+      "type": "CallMethod",
+      "action": "WriteCsv",
+      "inputs": { "path": "{{ExportCsv}}", "rows": "{{ResultRows}}" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "screenshot",
+      "name": "截图",
+      "type": "CallMethod",
+      "action": "WebScreenshot",
+      "inputs": { "path": "{{ScreenshotPath}}" },
+      "outputs": { "path": "SavedScreenshot" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "close_browser",
+      "name": "关闭浏览器",
+      "type": "CallMethod",
+      "action": "BrowserClose",
+      "inputs": {},
+      "timeoutMs": 10000
+    }
+  ]
+}

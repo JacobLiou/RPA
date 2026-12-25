@@ -1,0 +1,46 @@
+{
+  "flowId": "demo_d07_parameterized_query",
+  "name": "D07 参数化网页查询：复用门户子流程",
+  "version": "1.0.0",
+  "variables": {
+    "SiteUrl": "samples/demos/site/index.html",
+    "Headless": true,
+    "Query": "Ada",
+    "StatusFilter": "open",
+    "ExpectedStatus": "Found 2"
+  },
+  "steps": [
+    {
+      "id": "run_portal",
+      "name": "调用网页门户子流程",
+      "type": "InvokeFlow",
+      "inputs": {
+        "flowPath": "../d04-web-portal/flow.json",
+        "variables": {
+          "SiteUrl": "{{SiteUrl}}",
+          "Headless": "{{Headless}}",
+          "Query": "{{Query}}",
+          "StatusFilter": "{{StatusFilter}}",
+          "ExpectedStatus": "{{ExpectedStatus}}",
+          "ExportCsv": "demo-output/d07-query.csv",
+          "ScreenshotPath": "demo-output/d07-query.png"
+        }
+      },
+      "outputs": {
+        "ResultStatus": "ResultStatus"
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "id": "assert_status",
+      "name": "断言子流程查询结果",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "{{ExpectedStatus}}",
+        "actual": "{{ResultStatus}}"
+      },
+      "timeoutMs": 3000
+    }
+  ]
+}

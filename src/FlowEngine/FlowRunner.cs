@@ -83,6 +83,7 @@ public sealed class StepExecutionResult
     public Dictionary<string, object?> Diagnostics { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset EndedAt { get; set; }
+    public bool Handled { get; set; }
 }
 
 public sealed class FlowRunResult
@@ -408,7 +409,7 @@ public sealed class FlowRunner
 
             // 仅统计本次 RunAsync 新增的步骤（子流程共享 StepResults 时不能看父流程历史）
             var stepsThisRun = context.StepResults.Skip(stepResultsOrigin).ToList();
-            var success = stepsThisRun.All(s => s.Status is StepStatus.Success or StepStatus.Skipped);
+            var success = stepsThisRun.All(s => s.Handled || s.Status is StepStatus.Success or StepStatus.Skipped);
             _logger.LogInformation("Flow finished: {FlowName}, Success={Success}, TotalSteps={TotalSteps}",
                 definition.Name, success, stepsThisRun.Count);
 
@@ -861,6 +862,7 @@ public sealed class FlowRunner
     private async Task ExecuteTryCatchAsync(FlowStep step, ExecutionContext context, CancellationToken cancellationToken)
     {
         var shouldRunCatch = false;
+        var tryOrigin = context.StepResults.Count;
         try
         {
             foreach (var child in step.TrySteps)
@@ -886,6 +888,7 @@ public sealed class FlowRunner
 
         if (shouldRunCatch)
         {
+            var catchFailed = false;
             foreach (var child in step.CatchSteps)
             {
                 if (context.PeekControlSignal() != FlowControlSignal.None)
@@ -897,7 +900,20 @@ public sealed class FlowRunner
                 var shouldStop = await ExecuteStepWithPolicyAsync(child, context, cancellationToken);
                 if (shouldStop)
                 {
-                    return;
+                    catchFailed = true;
+                    break;
+                }
+            }
+
+            if (!catchFailed)
+            {
+                for (var i = tryOrigin; i < context.StepResults.Count; i++)
+                {
+                    var result = context.StepResults[i];
+                    if (result.Status is StepStatus.Failed or StepStatus.Timeout)
+                    {
+                        result.Handled = true;
+                    }
                 }
             }
         }

@@ -1,0 +1,85 @@
+{
+  "flowId": "demo_d08_failure_diagnostics",
+  "name": "D08 失败诊断：缺失控件应留下选择器与截图",
+  "version": "1.0.0",
+  "variables": {
+    "SiteUrl": "samples/demos/site/index.html",
+    "UserName": "ada",
+    "Password": "demo-pass",
+    "Headless": true
+  },
+  "steps": [
+    {
+      "id": "open_browser",
+      "name": "打开浏览器",
+      "type": "CallMethod",
+      "action": "BrowserOpen",
+      "inputs": { "headless": "{{Headless}}", "channel": "msedge" },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "goto_login",
+      "name": "打开登录页",
+      "type": "CallMethod",
+      "action": "WebNavigate",
+      "inputs": { "url": "{{SiteUrl}}" },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "type_user",
+      "name": "输入用户名",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#username" },
+        "text": "{{UserName}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "type_password",
+      "name": "输入密码",
+      "type": "CallMethod",
+      "action": "WebType",
+      "inputs": {
+        "selector": { "by": "css", "value": "#password" },
+        "text": "{{Password}}"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "click_login",
+      "name": "登录",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "inputs": { "selector": { "by": "css", "value": "#login" } },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "wait_query",
+      "name": "等待查询页",
+      "type": "CallMethod",
+      "action": "WebWaitFor",
+      "inputs": { "selector": { "by": "css", "value": "#query", "timeoutMs": 10000 } },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "click_missing",
+      "name": "点击不存在的按钮",
+      "type": "CallMethod",
+      "action": "WebClick",
+      "timeoutMs": 4000,
+      "inputs": {
+        "selector": { "by": "css", "value": "#missing-export", "timeoutMs": 1500 }
+      }
+    },
+    {
+      "id": "close_browser",
+      "name": "关闭浏览器",
+      "type": "CallMethod",
+      "action": "BrowserClose",
+      "inputs": {},
+      "timeoutMs": 10000
+    }
+  ]
+}
