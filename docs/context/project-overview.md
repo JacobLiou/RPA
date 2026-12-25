@@ -13,6 +13,7 @@
 - Runtime: `src/Runtime` 已被 CLI / Designer / GUI 共用
 - ActionBrowser: `src/ActionBrowser` 已落地；样例 `samples/bf1/flow.json` 可复跑 BF-1
 - ActionData: `src/ActionData` 已落地；样例 `samples/bf2/flow.json` 可复跑 BF-2
-- Next planning step: ActionDesktop for BF-3
+- ActionDesktop: `src/ActionDesktop` 已落地；样例 `samples/bf3/flow.json` 可复跑 BF-3
+- Next planning step: Studio 编排与调试，服务三条标杆流
 
 Canonical code lives in `src/`. Executable evidence lives in `tests/`. Sample flows live in `samples/`.

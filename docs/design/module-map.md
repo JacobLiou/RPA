@@ -19,7 +19,8 @@
 | `src/Persistence/FlowPackage.cs` | 目录包 manifest 加载与运行参数合并 |
 | `src/ActionBrowser` | Playwright 网页动作包，服务 BF-1 |
 | `src/ActionData` | CsvHelper + ClosedXML 表格包，服务 BF-2 |
-| `src/ActionDesktop` | 目标 FlaUI 包，尚未创建 |
+| `src/ActionDesktop` | FlaUI UIA3 桌面包，服务 BF-3 |
+| `samples/bf3/Bf3Client` | BF-3 本地 Windows 录入客户端 |
 | `samples/` | Golden example flows |
 | `tests/` | Unit + sample E2E |
 

@@ -1,6 +1,7 @@
 using ActionBrowser;
 using ActionBuiltin;
 using ActionData;
+using ActionDesktop;
 using ActionSdk;
 using FlowEngine;
 using Microsoft.Extensions.Logging;
@@ -49,6 +50,7 @@ public sealed class RuntimeHost : IDisposable
         "ActionBuiltin",
         "ActionBrowser",
         "ActionData",
+        "ActionDesktop",
         "ScriptHost"
     };
 
@@ -152,6 +154,7 @@ public sealed class RuntimeHost : IDisposable
         registry.RegisterFromAssembly(typeof(DelayAction).Assembly);
         registry.RegisterFromAssembly(typeof(BrowserOpenAction).Assembly);
         registry.RegisterFromAssembly(typeof(ReadCsvAction).Assembly);
+        registry.RegisterFromAssembly(typeof(DesktopLaunchAction).Assembly);
         registry.Register(new RunScriptAction(new PythonScriptExecutor(
             _options.PythonCommand,
             scriptRoot,

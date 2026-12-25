@@ -53,5 +53,5 @@ RuntimeHost.RunAsync(loadResult, runParameters, debugOptions?)
 
 - 引擎继续不引用 Persistence。`FlowLoader` 由 Runtime 注入，内部再调用 Persistence。
 - CLI / GUI / Designer 的动作注册与 `FlowLoader` 已收口到 Runtime。
-- Runtime 已注册 ActionBrowser 与 ActionData。
+- Runtime 已注册 ActionBrowser、ActionData 与 ActionDesktop。
 - Designer 运行路径已注入 `FlowLoader`，`InvokeFlow` 可在 Studio 运行。
