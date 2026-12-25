@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FlowEngine;
+using Json.Schema;
 
 namespace Persistence;
 
@@ -76,10 +77,16 @@ public sealed class FlowPackageRepository
         PropertyNameCaseInsensitive = true
     };
 
-    public FlowPackageRepository(IFlowRepository flows)
+    private readonly JsonSchema? _manifestSchema;
+
+    public FlowPackageRepository(IFlowRepository flows, string? manifestSchemaPath = null)
     {
         _flows = flows;
         _jsonOptions.Converters.Add(new JsonStringEnumConverter());
+        if (!string.IsNullOrWhiteSpace(manifestSchemaPath) && File.Exists(manifestSchemaPath))
+        {
+            _manifestSchema = JsonSchema.FromText(File.ReadAllText(manifestSchemaPath));
+        }
     }
 
     public async Task<FlowPackage> LoadAsync(string packageDirectory, CancellationToken cancellationToken = default)
@@ -92,6 +99,7 @@ public sealed class FlowPackageRepository
         }
 
         var json = await File.ReadAllTextAsync(manifestPath, cancellationToken);
+        ValidateManifest(json);
         var manifest = JsonSerializer.Deserialize<FlowPackageManifest>(json, _jsonOptions)
                        ?? throw new InvalidOperationException("Unable to deserialize package manifest.");
 
@@ -110,11 +118,28 @@ public sealed class FlowPackageRepository
         }
 
         var entryFlow = await _flows.LoadAsync(entryPath, cancellationToken);
+        PackageSecretScanner.ThrowIfSecretsFound(entryFlow);
         return new FlowPackage
         {
             PackageDirectory = root,
             Manifest = manifest,
             EntryFlow = entryFlow
         };
+    }
+
+    private void ValidateManifest(string json)
+    {
+        if (_manifestSchema is null)
+        {
+            return;
+        }
+
+        using var doc = JsonDocument.Parse(json);
+        var result = _manifestSchema.Evaluate(doc.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        if (!result.IsValid)
+        {
+            var details = result.Details?.Select(d => d.InstanceLocation.ToString()) ?? [];
+            throw new InvalidOperationException($"Package manifest schema validation failed: {string.Join("; ", details)}");
+        }
     }
 }

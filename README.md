@@ -43,6 +43,7 @@ dotnet run --project src/FlowRunnerCli -- run samples/bf1/flow.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf2/flow.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf3/flow.json
 powershell -File samples/run-demos.ps1
+dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf2-invoice-clean
 ```
 
 更多可运行案例见 [samples/README.md](samples/README.md)。打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或 `FlowRunnerGUI`。Studio 可加载标杆流和 `samples/demos` 流程并调试运行。

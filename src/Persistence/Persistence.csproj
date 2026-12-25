@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
+    <ProjectReference Include="..\ActionSdk\ActionSdk.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -11,6 +12,9 @@
 
   <ItemGroup>
     <None Include="flow.schema.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="manifest.schema.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

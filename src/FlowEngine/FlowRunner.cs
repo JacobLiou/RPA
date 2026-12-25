@@ -121,6 +121,9 @@ public sealed class ExecutionContext
     /// <summary>宿主注入：按路径加载子流程定义。</summary>
     public Func<string, CancellationToken, Task<FlowDefinition>>? FlowLoader { get; set; }
 
+    /// <summary>可选流程根目录。目录包运行时，相对子流程路径相对该根目录解析。</summary>
+    public string? FlowRoot { get; init; }
+
     /// <summary>InvokeFlow 注入到子流程的变量覆盖（在子流程默认 variables 之后应用）。</summary>
     public Dictionary<string, object?>? VariableOverrides { get; init; }
 
@@ -956,7 +959,7 @@ public sealed class FlowRunner
         var parentDir = string.IsNullOrWhiteSpace(_currentFlowSourcePath)
             ? null
             : Path.GetDirectoryName(Path.GetFullPath(_currentFlowSourcePath));
-        var resolvedPath = ResolveSubflowPath(flowPath, parentDir);
+        var resolvedPath = ResolveSubflowPath(flowPath, parentDir, context.FlowRoot);
 
         Dictionary<string, object?>? overrides = null;
         if (step.Inputs.TryGetValue("variables", out var variablesNode) && variablesNode is not null)
@@ -998,6 +1001,7 @@ public sealed class FlowRunner
             OnBreakpointHit = context.OnBreakpointHit,
             OnStepCompleted = context.OnStepCompleted,
             FlowLoader = context.FlowLoader,
+            FlowRoot = context.FlowRoot,
             VariableOverrides = overrides,
             CallDepth = context.CallDepth + 1,
             LoopDepth = context.LoopDepth
@@ -1060,11 +1064,20 @@ public sealed class FlowRunner
         return VariableResolver.ResolveNode(conditionNode, variables, _evaluator);
     }
 
-    private static string ResolveSubflowPath(string flowPath, string? parentSourceDirectory)
+    private static string ResolveSubflowPath(string flowPath, string? parentSourceDirectory, string? flowRoot)
     {
         if (Path.IsPathRooted(flowPath))
         {
             return Path.GetFullPath(flowPath);
+        }
+
+        if (!string.IsNullOrWhiteSpace(flowRoot))
+        {
+            var rooted = Path.GetFullPath(Path.Combine(flowRoot, flowPath));
+            if (File.Exists(rooted))
+            {
+                return rooted;
+            }
         }
 
         var baseDir = !string.IsNullOrWhiteSpace(parentSourceDirectory)

@@ -13,6 +13,9 @@
     <None Include="..\Persistence\flow.schema.json" Link="flow.schema.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="..\Persistence\manifest.schema.json" Link="manifest.schema.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <PropertyGroup>

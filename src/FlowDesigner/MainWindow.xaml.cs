@@ -24,6 +24,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly RuntimeHost _runtime;
+    private readonly StudioPackagePublisher _publisher;
     private readonly StudioDebugSession _debug;
     private string? _currentFlowPath;
     private FlowDefinition? _loadedFlow;
@@ -49,9 +50,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _runtime = new RuntimeHost(new RuntimeOptions
         {
             SchemaPath = IOPath.Combine(AppContext.BaseDirectory, "flow.schema.json"),
+            ManifestSchemaPath = IOPath.Combine(AppContext.BaseDirectory, "manifest.schema.json"),
             PythonCommand = "python",
             ScriptRoot = Directory.GetCurrentDirectory()
         });
+        _publisher = new StudioPackagePublisher(_runtime);
         _debug = new StudioDebugSession(_runtime);
         _debug.BreakpointHit += OnStudioBreakpointHit;
         _debug.StepCompleted += OnStudioStepCompleted;
@@ -128,6 +131,29 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             StatusText.Text = $"已保存: {_currentFlowPath}";
         }
         catch (Exception ex) { MessageBox.Show(ex.Message, "保存失败", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private async void PublishPackage_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var flow = BuildFlowFromGraph();
+            _loadedFlow = flow;
+            var dlg = new OpenFolderDialog
+            {
+                Title = "选择流程包输出目录",
+                InitialDirectory = IOPath.Combine(Directory.GetCurrentDirectory(), "packages")
+            };
+            if (dlg.ShowDialog() != true) return;
+
+            var package = await _publisher.PublishAsync(flow, dlg.FolderName, _currentFlowPath);
+            StatusText.Text = $"已发布: {package.PackageDirectory}";
+            MessageBox.Show($"目录包已发布到:\n{package.PackageDirectory}", "发布成功", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "发布失败", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private async void RunFlow_Click(object sender, RoutedEventArgs e) => await RunStudioAsync(null, stepMode: false);

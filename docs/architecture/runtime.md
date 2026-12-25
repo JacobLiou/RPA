@@ -22,6 +22,8 @@ Runtime 是 Studio、Runner、CLI 共用的执行组合根。项目：`src/Runti
 ```text
 RuntimeHost.LoadFlow(path)
 RuntimeHost.LoadPackage(packageDir)
+RuntimeHost.PublishPackage(request)
+RuntimeHost.RunPackage(packageDir, runParameters)
 RuntimeHost.RunAsync(loadResult, runParameters, debugOptions?)
 ```
 

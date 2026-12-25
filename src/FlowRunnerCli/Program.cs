@@ -18,24 +18,24 @@ var logger = loggerFactory.CreateLogger("FlowRunnerCli");
 
 if (args.Length == 0)
 {
-    Console.WriteLine("Usage: run <flowPath> [--start-index N] [--report-dir dir] [--param key=value]");
+    PrintUsage();
     return 1;
 }
 
 var command = args[0].ToLowerInvariant();
-if (command != "run")
+if (command is not ("run" or "run-package"))
 {
-    Console.WriteLine("Only `run` command is supported.");
+    PrintUsage();
     return 1;
 }
 
 if (args.Length < 2)
 {
-    Console.WriteLine("Please provide flow path.");
+    Console.WriteLine(command == "run-package" ? "Please provide package directory." : "Please provide flow path.");
     return 1;
 }
 
-var flowPath = args[1];
+var targetPath = args[1];
 var startIndex = ParseStartIndex(args);
 var reportDir = ParseReportDir(args) ?? Path.Combine(Directory.GetCurrentDirectory(), "run-reports");
 var parameters = ParseParameters(args);
@@ -46,24 +46,54 @@ var pythonCommand = configuration["Script:PythonCommand"] ?? "python";
 using var runtime = new RuntimeHost(new RuntimeOptions
 {
     SchemaPath = Path.Combine(AppContext.BaseDirectory, "flow.schema.json"),
+    ManifestSchemaPath = Path.Combine(AppContext.BaseDirectory, "manifest.schema.json"),
     PythonCommand = pythonCommand,
     ScriptRoot = allowedRootDir,
     LoggerFactory = loggerFactory
 });
 
-var flow = await runtime.LoadFlowAsync(flowPath);
-var run = await runtime.RunAsync(flow, new RuntimeRunRequest
+try
 {
-    StartStepIndex = startIndex,
-    Parameters = parameters.Count == 0 ? null : parameters,
-    ReportDirectory = reportDir
-});
+    RuntimeRunResult run;
+    if (command == "run-package")
+    {
+        run = await runtime.RunPackageAsync(targetPath, new RuntimeRunRequest
+        {
+            StartStepIndex = startIndex,
+            Parameters = parameters.Count == 0 ? null : parameters,
+            ReportDirectory = reportDir
+        });
+    }
+    else
+    {
+        var flow = await runtime.LoadFlowAsync(targetPath);
+        run = await runtime.RunAsync(flow, new RuntimeRunRequest
+        {
+            StartStepIndex = startIndex,
+            Parameters = parameters.Count == 0 ? null : parameters,
+            ReportDirectory = reportDir
+        });
+    }
 
-logger.LogInformation("RunId: {RunId}, Success: {Success}", run.Result.RunId, run.Result.Success);
-logger.LogInformation("JSON report: {JsonPath}", run.JsonReportPath);
-logger.LogInformation("Markdown report: {MdPath}", run.MarkdownReportPath);
+    logger.LogInformation("RunId: {RunId}, Success: {Success}", run.Result.RunId, run.Result.Success);
+    logger.LogInformation("JSON report: {JsonPath}", run.JsonReportPath);
+    logger.LogInformation("Markdown report: {MdPath}", run.MarkdownReportPath);
 
-return run.Result.Success ? 0 : 2;
+    return run.Result.Success ? 0 : 2;
+}
+catch (Exception ex)
+{
+    logger.LogError(ex, "CLI execution failed.");
+    Console.Error.WriteLine(ex.Message);
+    return 1;
+}
+
+static void PrintUsage()
+{
+    Console.WriteLine("Usage:");
+    Console.WriteLine("  run <flowPath> [--start-index N] [--report-dir dir] [--param key=value]");
+    Console.WriteLine("  run-package <packageDir> [--start-index N] [--report-dir dir] [--param key=value]");
+}
 
 static int? ParseStartIndex(string[] args)
 {

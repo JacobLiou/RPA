@@ -41,7 +41,7 @@ Historical Conversation
 | Project entry / how to build | `README.md` |
 | Why this product exists | `docs/intention/` especially `docs/intention/product-strategy.md` and `docs/intention/personas.md` |
 | Product requirements | `docs/prd/` especially `docs/prd/benchmark-flows.md` and `docs/prd/acceptance.md` |
-| Execution contract (flow DSL, schema) | `docs/spec/` + `src/Persistence/flow.schema.json` |
+| Execution contract (flow DSL, schema) | `docs/spec/` + `src/Persistence/flow.schema.json` + `src/Persistence/manifest.schema.json` |
 | System boundaries | `docs/architecture/system.md` plus `docs/architecture/runtime.md`, `studio.md`, `runner.md`, `action-packs.md`, `flow-package.md`, `credentials.md`, `reports.md` |
 | Competitive / landscape analysis | `docs/architecture/landscape-analysis.md` |
 | Implementation design | `docs/design/` |

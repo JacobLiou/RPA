@@ -40,3 +40,5 @@ Optional: `variables` object.
 - `TryCatch` 捕获 try 失败后执行 `catchSteps`；catch 成功时，已被处理的 try 失败不再把整次运行判为失败
 
 Schema file is the load/save gate used by `FlowJsonRepository`. If engine behavior and schema diverge, treat schema as the persistence contract and update both together.
+
+Published directory packages use [`flow-package.md`](flow-package.md).

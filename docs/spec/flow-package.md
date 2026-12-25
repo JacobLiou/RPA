@@ -1,0 +1,34 @@
+# Flow package contract
+
+Canonical manifest schema: [`src/Persistence/manifest.schema.json`](../../src/Persistence/manifest.schema.json)
+
+目录包是工程师交给操作员的发布单元。决策见 [ADR-0003](../../decisions/ADR-0003-flow-package-contract.md)，架构说明见 [flow-package.md](../architecture/flow-package.md)。
+
+## 目录
+
+```text
+<packageDir>/
+  manifest.json
+  flows/main.json
+  flows/<child>.json
+  assets/
+  README.md
+```
+
+入口流程继续使用现有 flow schema。`InvokeFlow` 子流程发布后位于 `flows/`，路径相对包根目录，例如 `flows/child-greet.json`。
+
+## 发布校验
+
+- 入口流程与子流程必须通过 `flow.schema.json`
+- `manifest.json` 必须通过 `manifest.schema.json`
+- 发现明文密码、令牌或其他敏感字段时拒绝发布
+- 允许 `credential:<name>` 形式的凭据引用
+- 流程中已存在的相对输入文件会复制到 `assets/`，并改写成包内相对路径
+
+## 运行
+
+```text
+FlowRunnerCli run-package <packageDir> [--param key=value]
+```
+
+Runtime 合并顺序：入口 flow 变量 → manifest 参数默认值 → 本次 `--param`。操作员只能覆盖 manifest 声明的参数。

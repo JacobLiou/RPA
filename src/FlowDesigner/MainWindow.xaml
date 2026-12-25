@@ -27,6 +27,7 @@
                 <Button Content="新建" Width="68" Margin="0,0,4,0" Click="NewFlow_Click" />
                 <Button Content="加载" Width="68" Margin="0,0,4,0" Click="LoadFlow_Click" />
                 <Button Content="保存" Width="68" Margin="0,0,4,0" Click="SaveFlow_Click" />
+                <Button Content="发布" Width="68" Margin="0,0,4,0" Click="PublishPackage_Click" />
                 <Button Content="运行" Width="68" Margin="0,0,4,0" Click="RunFlow_Click" />
                 <Button Content="单步" Width="68" Margin="0,0,4,0" Click="StepFlow_Click" />
                 <Button Content="从选中运行" Width="90" Margin="0,0,4,0" Click="RunFromSelected_Click" />

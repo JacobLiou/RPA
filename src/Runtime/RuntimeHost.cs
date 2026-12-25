@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Persistence;
 using ScriptHost;
+using System.Text.Json.Nodes;
 using FlowExecutionContext = FlowEngine.ExecutionContext;
 
 namespace Runtime;
@@ -15,6 +16,7 @@ namespace Runtime;
 public sealed class RuntimeOptions
 {
     public required string SchemaPath { get; init; }
+    public string? ManifestSchemaPath { get; init; }
     public string PythonCommand { get; init; } = "python";
     public string ScriptRoot { get; init; } = Directory.GetCurrentDirectory();
     public ILoggerFactory? LoggerFactory { get; init; }
@@ -33,6 +35,7 @@ public sealed class RuntimeRunRequest
     public Action<StepExecutionResult>? OnStepCompleted { get; init; }
     public string? ScriptRoot { get; init; }
     public string? ReportDirectory { get; init; }
+    public string? FlowRoot { get; init; }
 }
 
 public sealed class RuntimeRunResult
@@ -58,6 +61,7 @@ public sealed class RuntimeHost : IDisposable
     private readonly ILoggerFactory _loggerFactory;
     private readonly FlowJsonRepository _flows;
     private readonly FlowPackageRepository _packages;
+    private readonly FlowPackagePublisher _publisher;
     private readonly RunReportWriter _reports;
     private readonly ActionRegistry _registry;
 
@@ -66,7 +70,10 @@ public sealed class RuntimeHost : IDisposable
         _options = options;
         _loggerFactory = options.LoggerFactory ?? NullLoggerFactory.Instance;
         _flows = new FlowJsonRepository(options.SchemaPath, _loggerFactory.CreateLogger<FlowJsonRepository>());
-        _packages = new FlowPackageRepository(_flows);
+        var manifestSchema = options.ManifestSchemaPath
+                             ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.SchemaPath)) ?? string.Empty, "manifest.schema.json");
+        _packages = new FlowPackageRepository(_flows, manifestSchema);
+        _publisher = new FlowPackagePublisher(_flows);
         _reports = new RunReportWriter(_loggerFactory.CreateLogger<RunReportWriter>());
         _registry = CreateRegistry(options.ScriptRoot);
     }
@@ -92,6 +99,40 @@ public sealed class RuntimeHost : IDisposable
         return package;
     }
 
+    public async Task<FlowPackage> PublishPackageAsync(
+        FlowPackagePublishRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        await _publisher.PublishAsync(request, cancellationToken);
+        return await LoadPackageAsync(request.OutputDirectory, cancellationToken);
+    }
+
+    public async Task<RuntimeRunResult> RunPackageAsync(
+        string packageDirectory,
+        RuntimeRunRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var package = await LoadPackageAsync(packageDirectory, cancellationToken);
+        BindRelativePaths(package.EntryFlow, package.PackageDirectory);
+        var parameters = package.CreateRunParameters(request.Parameters);
+        BindParameterPaths(parameters, package.PackageDirectory);
+        return await RunAsync(package.EntryFlow, new RuntimeRunRequest
+        {
+            Parameters = parameters,
+            AllowedParameterNames = package.Manifest.Parameters.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            StartStepIndex = request.StartStepIndex,
+            StartStepId = request.StartStepId,
+            StepMode = request.StepMode,
+            CheckBreakpoint = request.CheckBreakpoint,
+            OnBeforeStep = request.OnBeforeStep,
+            OnBreakpointHit = request.OnBreakpointHit,
+            OnStepCompleted = request.OnStepCompleted,
+            ScriptRoot = request.ScriptRoot ?? package.PackageDirectory,
+            ReportDirectory = request.ReportDirectory,
+            FlowRoot = package.PackageDirectory
+        }, cancellationToken);
+    }
+
     public async Task<RuntimeRunResult> RunAsync(
         FlowDefinition flow,
         RuntimeRunRequest request,
@@ -113,7 +154,17 @@ public sealed class RuntimeHost : IDisposable
             OnBreakpointHit = request.OnBreakpointHit,
             OnStepCompleted = request.OnStepCompleted,
             VariableOverrides = parameters,
-            FlowLoader = async (path, ct) => await _flows.LoadAsync(path, ct)
+            FlowRoot = request.FlowRoot,
+            FlowLoader = async (path, ct) =>
+            {
+                var loaded = await _flows.LoadAsync(path, ct);
+                if (!string.IsNullOrWhiteSpace(request.FlowRoot))
+                {
+                    BindRelativePaths(loaded, request.FlowRoot);
+                }
+
+                return loaded;
+            }
         };
 
         CurrentContext = context;
@@ -181,5 +232,50 @@ public sealed class RuntimeHost : IDisposable
         }
 
         return new Dictionary<string, object?>(request.Parameters, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static void BindParameterPaths(Dictionary<string, object?> parameters, string root)
+    {
+        foreach (var key in parameters.Keys.ToList())
+        {
+            var text = parameters[key]?.ToString();
+            var bound = BindRelativePath(text, root);
+            if (bound is not null)
+            {
+                parameters[key] = bound;
+            }
+        }
+    }
+
+    private static void BindRelativePaths(FlowDefinition flow, string root)
+    {
+        foreach (var key in flow.Variables.Keys.ToList())
+        {
+            var node = flow.Variables[key];
+            var text = node is JsonValue jsonValue && jsonValue.TryGetValue<string>(out var stringValue)
+                ? stringValue
+                : null;
+            if (string.IsNullOrWhiteSpace(text) || Path.IsPathRooted(text))
+            {
+                continue;
+            }
+
+            var bound = BindRelativePath(text, root);
+            if (bound is not null)
+            {
+                flow.Variables[key] = JsonValue.Create(bound);
+            }
+        }
+    }
+
+    private static string? BindRelativePath(string? text, string root)
+    {
+        if (string.IsNullOrWhiteSpace(text) || Path.IsPathRooted(text))
+        {
+            return null;
+        }
+
+        var candidate = Path.GetFullPath(Path.Combine(root, text));
+        return File.Exists(candidate) || Directory.Exists(candidate) ? candidate : null;
     }
 }

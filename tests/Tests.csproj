@@ -19,6 +19,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\src\FlowEngine\FlowEngine.csproj" />
     <ProjectReference Include="..\src\ActionSdk\ActionSdk.csproj" />
     <ProjectReference Include="..\src\ActionBuiltin\ActionBuiltin.csproj" />

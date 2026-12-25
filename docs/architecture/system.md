@@ -53,10 +53,10 @@ ActionSdk  ActionBuiltin ActionBrowser ActionDesktop ActionData
 | `src/ActionDesktop` | FlaUI UIA3，服务 BF-3 | 已创建；会话键 `desktop:default` |
 | `src/ActionData` | CsvHelper + ClosedXML，服务 BF-2 | 已创建；ReadCsv/WriteCsv/ReadExcel/WriteExcel |
 | `src/ScriptHost` | Python 执行 | 已有 |
-| `src/Persistence` | flow JSON、schema、目录包、报告 | schema 已覆盖 InvokeFlow/selector；报告写出前脱敏 |
-| `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 已支持完整 DSL 画布、变量编辑、注册表动作和断点调试 |
+| `src/Persistence` | flow JSON、schema、目录包、报告 | 已支持目录包加载、发布校验与 manifest schema；报告写出前脱敏 |
+| `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 已支持完整 DSL 画布、变量编辑、注册表动作、断点调试和目录包发布 |
 | `src/FlowRunnerGUI` | 收敛为操作员 Runner | 目前是工程师调试器 |
-| `src/FlowRunnerCli` | 无人值守 / 脚本化运行 | 已有 `run <flowPath>` |
+| `src/FlowRunnerCli` | 无人值守 / 脚本化运行 | 已有 `run <flowPath>` 与 `run-package <packageDir>` |
 
 Engine 不引用 Persistence。宿主通过 Runtime 注入 `ExecutionContext.FlowLoader`、报告写出和包加载。
 
@@ -114,7 +114,7 @@ Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。断点、
 架构确认后的实现顺序，供任务重排使用：
 
 1. 契约修复：schema、`SecretString`、快照脱敏（已完成）
-2. Runtime 组合根 + 目录包加载（Runtime 已抽出；CLI 仍以 `run <flow>` 为主）
+2. Runtime 组合根 + 目录包加载/发布（CLI 已支持 `run` 与 `run-package`）
 3. ActionBrowser，打通 BF-1
 4. ActionData，打通 BF-2
 5. ActionDesktop，打通 BF-3

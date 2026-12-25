@@ -56,3 +56,13 @@ dotnet run --project src/FlowRunnerCli -- run samples/demos/d07-parameterized-qu
 ```
 
 旧引擎样例仍保留在 `samples/flow-01-basic.json` 等文件中，适合只验证 DSL。
+
+## 已发布目录包
+
+BF-2 可发布为目录包后用 CLI 复跑：
+
+```powershell
+dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf2-invoice-clean --param OutputCsv=demo-output/bf2-clean.csv --param OutputExcel=demo-output/bf2-clean.xlsx
+```
+
+Studio 打开流程后可点「发布」，导出 `manifest.json` + `flows/` + `assets/`。含明文密码的流程会被拒绝发布。
