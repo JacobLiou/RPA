@@ -117,7 +117,7 @@ public sealed class RunReportWriter : IRunReportWriter
             FlowName = result.FlowName,
             Success = result.Success,
             FinishedAt = DateTimeOffset.UtcNow,
-            Steps = result.Steps
+            Steps = result.Steps.Select(SanitizeStep).ToList()
         };
         var path = Path.Combine(directory, $"{result.RunId}.json");
         var content = JsonSerializer.Serialize(record, _serializerOptions);
@@ -139,7 +139,7 @@ public sealed class RunReportWriter : IRunReportWriter
         builder.AppendLine("| StepId | Type | Status | DurationMs | Error |");
         builder.AppendLine("|---|---|---|---:|---|");
 
-        foreach (var step in result.Steps)
+        foreach (var step in result.Steps.Select(SanitizeStep))
         {
             var error = step.ErrorMessage?.Replace("|", "\\|") ?? string.Empty;
             builder.AppendLine($"| {step.StepId} | {step.StepType} | {step.Status} | {step.DurationMs} | {error} |");
@@ -149,5 +149,24 @@ public sealed class RunReportWriter : IRunReportWriter
         await File.WriteAllTextAsync(path, builder.ToString(), cancellationToken);
         _logger.LogInformation("Markdown report written: {ReportPath}, RunId={RunId}", path, result.RunId);
         return path;
+    }
+
+    private static StepExecutionResult SanitizeStep(StepExecutionResult step)
+    {
+        return new StepExecutionResult
+        {
+            StepId = step.StepId,
+            StepType = step.StepType,
+            StepName = step.StepName,
+            Status = step.Status,
+            DurationMs = step.DurationMs,
+            InputSnapshot = SnapshotSanitizer.Sanitize(step.InputSnapshot),
+            OutputSnapshot = SnapshotSanitizer.Sanitize(step.OutputSnapshot),
+            VariableSnapshot = SnapshotSanitizer.Sanitize(step.VariableSnapshot),
+            ErrorCode = step.ErrorCode,
+            ErrorMessage = step.ErrorMessage,
+            StartedAt = step.StartedAt,
+            EndedAt = step.EndedAt
+        };
     }
 }

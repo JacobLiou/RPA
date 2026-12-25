@@ -18,6 +18,13 @@ Optional: `variables` object.
 | `While` | `inputs.condition`, optional `maxIterations`, `bodySteps` |
 | `TryCatch` | `trySteps` / `catchSteps` |
 | `InvokeFlow` | `inputs.flowPath`, optional `inputs.variables`, `outputs` map child vars to parent |
+| UI actions | `inputs.selector` may be an object; browser and desktop selector shapes differ |
+
+## Secrets
+
+- Runtime secrets use `SecretString`. Display and JSON serialization emit `***`.
+- Snapshot, report, and log serialization mask `SecretString` values and sensitive key names.
+- Engine `Variables` keep the live value so actions can `Reveal()` the secret.
 
 ## Binding
 

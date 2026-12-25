@@ -9,6 +9,7 @@
 - Benchmark flows: [docs/prd/benchmark-flows.md](../prd/benchmark-flows.md)
 - Acceptance: [docs/prd/acceptance.md](../prd/acceptance.md)
 - Architecture: [docs/architecture/system.md](../architecture/system.md)
-- Next planning step: re-sequence implementation from the accepted architecture; do not start from the old v0.2 backlog order
+- Contract status: schema, SecretString/sanitization, and Studio identity save are in place
+- Next planning step: Runtime composition root, then ActionBrowser for BF-1
 
 Canonical code lives in `src/`. Executable evidence lives in `tests/`. Sample flows live in `samples/`.

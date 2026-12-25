@@ -1,6 +1,6 @@
 # Credentials architecture
 
-凭据架构沿用并补完 [ADR-0001](../../decisions/ADR-0001-v0.2-engine-contracts.md) D3。当前代码尚未落地 `SecretString` 与统一脱敏。
+凭据架构沿用并补完 [ADR-0001](../../decisions/ADR-0001-v0.2-engine-contracts.md) D3。`SecretString` 与快照/报告脱敏已落地。Windows Credential Manager 与 `GetCredential` 仍待实现。
 
 ## 存储
 
@@ -34,7 +34,7 @@ BF-1 登录是第一验收场景：流程里出现的是凭据引用，运行时
 - 报告写出前
 - 日志输出前
 
-当前 `RunScript` 只脱敏部分脚本输出键，快照和 JSON 报告仍可能写出明文。这是契约修复项，排在 BF-1 之前或与之并行。
+快照、JSON/Markdown 报告与 `RunScript` 输出已走共享脱敏规则。日志当前不输出变量值。`GetCredential` 仍待接入凭据库。
 
 ## 宿主职责
 

@@ -224,7 +224,7 @@ public sealed class HttpRequestAction : IActionHandler
         {
             foreach (var header in headers)
             {
-                message.Headers.TryAddWithoutValidation(header.Key, header.Value?.ToString());
+                message.Headers.TryAddWithoutValidation(header.Key, SecretValue.RevealOrString(header.Value));
             }
         }
 
@@ -345,7 +345,7 @@ public sealed class WriteFileAction : IActionHandler
         }
 
         var path = pathValue.ToString()!;
-        var content = contentValue?.ToString() ?? string.Empty;
+        var content = SecretValue.RevealOrString(contentValue) ?? string.Empty;
         var append = request.Inputs.TryGetValue("append", out var appendVal) && Convert.ToBoolean(appendVal?.ToString());
 
         if (append)

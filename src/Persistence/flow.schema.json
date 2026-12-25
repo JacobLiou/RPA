@@ -17,16 +17,29 @@
     }
   },
   "$defs": {
+    "selector": {
+      "type": "object",
+      "additionalProperties": true
+    },
     "step": {
       "type": "object",
       "required": ["id", "type"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string" },
-        "type": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "CallMethod, If, ForEach, While, TryCatch, InvokeFlow"
+        },
         "action": { "type": ["string", "null"] },
         "inputs": {
           "type": "object",
+          "properties": {
+            "flowPath": { "type": "string" },
+            "variables": { "type": "object", "additionalProperties": true },
+            "selector": { "$ref": "#/$defs/selector" }
+          },
           "additionalProperties": true
         },
         "outputs": {

@@ -46,7 +46,11 @@ public sealed class PythonScriptExecutor
             CreateNoWindow = true,
             WorkingDirectory = Path.GetDirectoryName(fullScriptPath) ?? _allowedRootDirectory
         };
-        var inputJson = JsonSerializer.Serialize(variables);
+        var runtimeVariables = variables.ToDictionary(
+            kv => kv.Key,
+            kv => SecretValue.RevealForRuntime(kv.Value),
+            StringComparer.OrdinalIgnoreCase);
+        var inputJson = JsonSerializer.Serialize(runtimeVariables);
         start.Environment["RPA_INPUT_JSON"] = inputJson;
 
         _logger.LogDebug("Starting python process: {PythonCommand} \"{FullScriptPath}\"", _pythonCommand, fullScriptPath);
@@ -121,7 +125,6 @@ public sealed class PythonScriptExecutor
 [RpaAction("RunScript")]
 public sealed class RunScriptAction : IActionHandler
 {
-    private static readonly string[] SensitiveKeys = ["password", "token", "secret", "apikey"];
     private readonly PythonScriptExecutor _executor;
 
     public RunScriptAction()
@@ -187,7 +190,7 @@ public sealed class RunScriptAction : IActionHandler
         var clone = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in output)
         {
-            if (SensitiveKeys.Any(k => kv.Key.Contains(k, StringComparison.OrdinalIgnoreCase)))
+            if (SensitiveKeys.IsSensitive(kv.Key) || kv.Value is SecretString)
             {
                 clone[kv.Key] = "***";
                 continue;

@@ -8,7 +8,9 @@
 | `src/FlowEngine/Expressions/` | DynamicExpresso evaluator |
 | `src/FlowEngine/Listeners/` | `IExecutionListener`；目标报告挂接点 |
 | `src/ActionSdk/ActionCore.cs` | `IActionHandler`, `ActionRequest.SharedState` |
-| `src/Persistence/flow.schema.json` | Persistence contract；实现前需补齐 InvokeFlow 与 selector 对象 |
+| `src/ActionSdk/SecretString.cs` | `SecretString`, `SensitiveKeys`, runtime reveal helpers |
+| `src/FlowEngine/SnapshotSanitizer.cs` | Snapshot redaction before reports |
+| `src/Persistence/flow.schema.json` | Persistence contract；InvokeFlow inputs 与 selector 对象 |
 | `src/Persistence/FlowPersistence.cs` | Flow JSON + JSON/Markdown reports |
 | `src/FlowDesigner` | 演进为 Studio |
 | `src/FlowRunnerGUI` | 收敛为操作员 Runner |

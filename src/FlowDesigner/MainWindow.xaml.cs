@@ -29,6 +29,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private readonly ActionRegistry _actionRegistry;
     private readonly FlowRunner _runner;
     private string? _currentFlowPath;
+    private FlowDefinition? _loadedFlow;
     private GraphNodeViewModel? _selectedNode;
     private int _nodeCounter;
 
@@ -95,6 +96,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var flow = await CreateRepository().LoadAsync(dlg.FileName);
             BuildGraphFromFlow(flow);
+            _loadedFlow = flow;
             _currentFlowPath = dlg.FileName;
             RenderFlowJson(flow);
             StatusText.Text = $"已加载: {_currentFlowPath}";
@@ -106,7 +108,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         try
         {
-            var flow = BuildFlowFromGraph();
+            var flow = FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow);
+            _loadedFlow = flow;
             if (string.IsNullOrWhiteSpace(_currentFlowPath))
             {
                 var dlg = new SaveFileDialog { Filter = "Flow JSON|*.json|All|*.*", FileName = $"{flow.FlowId}.json" };
@@ -124,7 +127,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         try
         {
-            var flow = BuildFlowFromGraph();
+            var flow = FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow);
             var result = await _runner.RunAsync(flow, new FlowExecutionContext());
             var w = new RunReportWriter();
             var dir = IOPath.Combine(Directory.GetCurrentDirectory(), "designer-reports");
@@ -144,10 +147,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             var flow = JsonSerializer.Deserialize<FlowDefinition>(FlowJsonTextBox.Text, _jsonOptions);
-            if (flow is not null) { BuildGraphFromFlow(flow); StatusText.Text = "JSON->画布 同步完成"; return; }
+            if (flow is not null) { BuildGraphFromFlow(flow); _loadedFlow = flow; StatusText.Text = "JSON->画布 同步完成"; return; }
         }
         catch { /* fallthrough */ }
-        RenderFlowJson(BuildFlowFromGraph());
+        RenderFlowJson(FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow));
         StatusText.Text = "画布->JSON 同步完成";
     }
 
@@ -353,12 +356,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void NewFlow()
     {
         _currentFlowPath = null;
+        _loadedFlow = new FlowDefinition { FlowId = "designer_flow", Name = "Designer Flow", Version = "1.0.0" };
         _nodeCounter = 0;
         Nodes.Clear();
         Edges.Clear();
         AddNode("CallMethod", 160, 200);
         RunLogTextBox.Text = string.Empty;
-        RenderFlowJson(BuildFlowFromGraph());
+        RenderFlowJson(FlowDocumentMapper.PreserveIdentity(BuildFlowFromGraph(), _loadedFlow));
         StatusText.Text = "新建流程完成";
     }
 

@@ -225,7 +225,53 @@ public static class VariableResolver
             return evaluator.Evaluate(input[1..].Trim(), variables);
         }
 
+        if (TryGetSinglePlaceholder(input, out var placeholder))
+        {
+            var resolved = ResolvePlaceholderValue(placeholder, variables, evaluator);
+            if (resolved is ActionSdk.SecretString)
+            {
+                return resolved;
+            }
+        }
+
         return ResolveString(input, variables, evaluator);
+    }
+
+    private static bool TryGetSinglePlaceholder(string input, out string expression)
+    {
+        var match = PlaceholderRegex.Match(input);
+        if (match.Success && match.Index == 0 && match.Length == input.Length)
+        {
+            expression = match.Groups["expr"].Value.Trim();
+            return true;
+        }
+
+        expression = string.Empty;
+        return false;
+    }
+
+    private static object? ResolvePlaceholderValue(
+        string expression,
+        IReadOnlyDictionary<string, object?> variables,
+        IExpressionEvaluator? evaluator)
+    {
+        if (evaluator is not null)
+        {
+            try
+            {
+                return evaluator.Evaluate(expression, variables);
+            }
+            catch (RpaExpressionException) when (SimpleIdentifierRegex.IsMatch(expression))
+            {
+            }
+        }
+
+        if (!variables.TryGetValue(expression, out var value))
+        {
+            throw new KeyNotFoundException($"{ErrorCodes.VariableNotFound}:{expression}");
+        }
+
+        return value;
     }
 
     public static string ResolveString(
@@ -563,7 +609,10 @@ public sealed class FlowRunner
             watch.Stop();
             result.DurationMs = watch.ElapsedMilliseconds;
             result.EndedAt = DateTimeOffset.UtcNow;
-            result.VariableSnapshot = new Dictionary<string, object?>(context.Variables, StringComparer.OrdinalIgnoreCase);
+            result.InputSnapshot = SnapshotSanitizer.Sanitize(result.InputSnapshot);
+            result.OutputSnapshot = SnapshotSanitizer.Sanitize(result.OutputSnapshot);
+            result.VariableSnapshot = SnapshotSanitizer.Sanitize(
+                new Dictionary<string, object?>(context.Variables, StringComparer.OrdinalIgnoreCase));
 
             _logger.LogInformation("Step completed: {StepId}, Status={Status}, Duration={DurationMs}ms",
                 step.Id, result.Status, result.DurationMs);

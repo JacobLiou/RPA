@@ -45,16 +45,16 @@ ActionSdk  ActionBuiltin ActionBrowser ActionDesktop ActionData
 
 | 模块 | 职责 | 现状 |
 |---|---|---|
-| `src/ActionSdk` | 动作契约、元数据、注册表；后续 `SecretString` 与插件加载 | 已有契约与注册表 |
-| `src/FlowEngine` | DSL、表达式、控制流、调试门闩、快照、诊断字段 | 引擎可用；诊断附件未加 |
+| `src/ActionSdk` | 动作契约、元数据、注册表、`SecretString`；后续插件加载 | 契约、注册表与 `SecretString` 已落地 |
+| `src/FlowEngine` | DSL、表达式、控制流、调试门闩、快照、诊断字段 | 引擎可用；快照已脱敏；诊断附件未加 |
 | `src/Runtime` | 三宿主共用组合根 | 尚未创建 |
 | `src/ActionBuiltin` | 文件、HTTP、断言、变量、进程 | 已有 |
 | `src/ActionBrowser` | Playwright，服务 BF-1 | 尚未创建 |
 | `src/ActionDesktop` | FlaUI UIA3，服务 BF-3 | 尚未创建 |
 | `src/ActionData` | CsvHelper + ClosedXML，服务 BF-2 | 尚未创建 |
 | `src/ScriptHost` | Python 执行 | 已有 |
-| `src/Persistence` | flow JSON、schema、目录包、报告 | 仅有 flow JSON 与 JSON/Markdown 报告 |
-| `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 目前是图/JSON 编辑器 |
+| `src/Persistence` | flow JSON、schema、目录包、报告 | schema 已覆盖 InvokeFlow/selector；报告写出前脱敏 |
+| `src/FlowDesigner` | 演进为 Studio：编排 + 工程师调试 + 发布 | 保存已保留流程身份与变量；仍是图/JSON 编辑器 |
 | `src/FlowRunnerGUI` | 收敛为操作员 Runner | 目前是工程师调试器 |
 | `src/FlowRunnerCli` | 无人值守 / 脚本化运行 | 已有 `run <flowPath>` |
 
@@ -100,10 +100,10 @@ Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。当前调
 
 这些冲突在实现前按文档结论处理，不在编码时临时决定。
 
-1. **schema 与引擎不一致。** [src/Persistence/flow.schema.json](../../src/Persistence/flow.schema.json) 的 step 设置了 `additionalProperties: false`，且未声明 `InvokeFlow` 所需字段。引擎已执行 `InvokeFlow`。[docs/spec/flow-dsl.md](../spec/flow-dsl.md) 把 schema 定为持久化契约。实现 UI 动作前先修 schema 与规格，补齐 `InvokeFlow` 字段，并为后续 `inputs.selector` 留出对象形态。
-2. **ADR-0001 D3 已接受但未实现。** `SecretString`、共享 `SensitiveKeys`、`SnapshotSanitizer` 仍只存在于 ADR。报告与快照目前可能写出明文。BF-1 登录会立刻用到密码，脱敏与凭据要在 UI 动作之前或并行落地。
-3. **Studio 保存会丢掉流程身份与变量。** 当前 Designer 保存会重置 `flowId` / `name` / `version` / `variables`。BF-2 要成为可复跑资产，Studio 必须保留这些字段。
-4. **当前 GUI 是调试器。** 断点、单步、变量监视迁入 Studio；`FlowRunnerGUI` 改为操作员 Runner。
+1. **schema 与引擎不一致。** 已修复：schema 声明 `inputs.flowPath` / `inputs.variables` / `inputs.selector` 对象，规格同步更新。
+2. **ADR-0001 D3。** 已落地 `SecretString`、`SensitiveKeys`、`SnapshotSanitizer`；快照与报告写出前脱敏。凭据库 `GetCredential` 仍未做。
+3. **Studio 保存丢失身份与变量。** 已修复：保存时保留 `flowId` / `name` / `version` / `variables`。
+4. **当前 GUI 是调试器。** 断点、单步、变量监视仍待迁入 Studio；`FlowRunnerGUI` 仍待改为操作员 Runner。
 
 ## 8. 本轮架构必达范围之外
 
@@ -113,7 +113,7 @@ Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。当前调
 
 架构确认后的实现顺序，供任务重排使用：
 
-1. 契约修复：schema、`SecretString`、快照脱敏
+1. 契约修复：schema、`SecretString`、快照脱敏（已完成）
 2. Runtime 组合根 + 目录包加载
 3. ActionBrowser，打通 BF-1
 4. ActionData，打通 BF-2
