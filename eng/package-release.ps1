@@ -77,6 +77,7 @@ Copy-Item (Join-Path $repoRoot "docs\release\v0.3.0.md") (Join-Path $stage "RELE
 Copy-Item (Join-Path $repoRoot "docs\release\upgrade-v0.2-v0.3.md") (Join-Path $stage "UPGRADE.md") -Force
 Copy-Item (Join-Path $repoRoot "docs\release\known-issues.md") (Join-Path $stage "KNOWN-ISSUES.md") -Force
 Copy-Item (Join-Path $repoRoot "docs\verification\deployment.md") (Join-Path $stage "VERIFICATION.md") -Force
+Copy-Item (Join-Path $repoRoot "docs\verification\v0.3.0-release-gate.md") (Join-Path $stage "RELEASE-GATE.md") -Force
 Set-Content -Path (Join-Path $stage "VERSION.txt") -Value $Version -Encoding ascii
 
 Compress-Archive -LiteralPath $stage -DestinationPath $zip -CompressionLevel Optimal

@@ -57,7 +57,7 @@ BF-1 需先按 [samples/README.md](samples/README.md) 配置 Windows 凭据。�
 powershell -File eng/package-release.ps1 -Version 0.3.0
 ```
 
-生成 `win-x64` 的 Studio / Runner / CLI 目录包、ZIP 和 SHA256。安装与操作见 [部署指南](docs/release/deployment.md)，版本说明见 [v0.3.0 发布说明](docs/release/v0.3.0.md)，升级见 [升级说明](docs/release/upgrade-v0.2-v0.3.md)，限制见 [已知问题](docs/release/known-issues.md)。
+生成 `win-x64` 的 Studio / Runner / CLI 目录包、ZIP 和 SHA256。安装与操作见 [部署指南](docs/release/deployment.md)，版本说明见 [v0.3.0 发布说明](docs/release/v0.3.0.md)，升级见 [升级说明](docs/release/upgrade-v0.2-v0.3.md)，限制见 [已知问题](docs/release/known-issues.md)，六项发布门槛证据见 [发布门槛验收报告](docs/verification/v0.3.0-release-gate.md)。
 
 ## 文档入口
 
