@@ -422,6 +422,40 @@ public sealed class WebTypeAction : BrowserUiAction
     }
 }
 
+[RpaAction("WebPressKey")]
+public sealed class WebPressKeyAction : BrowserUiAction
+{
+    public override string Name => "WebPressKey";
+    public override ActionMetadata Metadata => new()
+    {
+        Name = Name,
+        DisplayName = "Press Key",
+        Description = "Press a keyboard key on a located element.",
+        Inputs =
+        [
+            new ActionParameterDefinition { Name = "selector", Type = "object", Required = true },
+            new ActionParameterDefinition { Name = "key", Type = "string", Required = false },
+            new ActionParameterDefinition { Name = "browserKey", Type = "string", Required = false }
+        ],
+        Outputs = []
+    };
+
+    protected override async Task<ActionResult> ExecuteCoreAsync(
+        ActionRequest request,
+        BrowserSession session,
+        Action<BrowserSelector> captureSelector,
+        CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var selector = RequireSelector(request, captureSelector);
+        var key = BrowserActionSupport.ReadString(request, "key") ?? "Enter";
+        var locator = BrowserActionSupport.Locate(session.Page, selector);
+        await BrowserActionSupport.WaitAsync(locator, selector, request.TimeoutMs);
+        await locator.First.PressAsync(key, new LocatorPressOptions { Timeout = selector.TimeoutMs ?? request.TimeoutMs });
+        return ActionResult.Ok();
+    }
+}
+
 [RpaAction("WebSelect")]
 public sealed class WebSelectAction : BrowserUiAction
 {

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Offline Search Fallback</title>
+  <style>
+    body { margin: 40px auto; max-width: 860px; font-family: "Segoe UI", sans-serif; background: #f8fafc; color: #172033; }
+    section { padding: 28px; border-radius: 16px; background: white; box-shadow: 0 12px 36px #0f172a18; }
+    textarea { width: 100%; box-sizing: border-box; padding: 14px; font-size: 18px; border: 2px solid #6366f1; border-radius: 10px; }
+    button { margin-top: 12px; padding: 10px 24px; border: 0; border-radius: 8px; background: #4f46e5; color: white; cursor: pointer; }
+    #results { margin-top: 24px; padding-top: 18px; border-top: 1px solid #dbe2ea; }
+    .result { margin: 14px 0; padding: 14px; background: #eef2ff; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <section>
+    <h1>Offline Search</h1>
+    <p>Google 不可用时，RPA 自动降级到本地结果页。</p>
+    <form id="search-form">
+      <textarea id="q" name="q" rows="2" aria-label="Search query"></textarea>
+      <button id="search" type="submit">Search</button>
+    </form>
+    <div id="results" hidden>
+      <h2 id="result-title"></h2>
+      <div class="result"><strong>RPA Runtime</strong><p>浏览器、桌面、数据与屏幕证据统一执行。</p></div>
+      <div class="result"><strong>Automation report</strong><p>每个阶段都生成可复核的截图和运行日志。</p></div>
+      <div class="result"><strong>Offline fallback</strong><p>外部网站不可用时仍保留可演示的完整操作路径。</p></div>
+    </div>
+  </section>
+  <script>
+    document.getElementById("search-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var query = document.getElementById("q").value.trim();
+      if (!query) return;
+      document.getElementById("result-title").textContent = "Results for: " + query;
+      document.getElementById("results").hidden = false;
+    });
+  </script>
+</body>
+</html>

@@ -13,7 +13,7 @@ public sealed class ActionBrowser_Tests
         var names = host.RegisteredActions.Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var action in new[]
                  {
-                     "BrowserOpen", "BrowserClose", "WebNavigate", "WebClick", "WebType", "WebSelect",
+                     "BrowserOpen", "BrowserClose", "WebNavigate", "WebClick", "WebType", "WebPressKey", "WebSelect",
                      "WebWaitFor", "WebGetText", "WebExtractTable", "WebScreenshot"
                  })
         {

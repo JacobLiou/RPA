@@ -13,11 +13,31 @@ public sealed class ActionDesktop_Tests
         foreach (var action in new[]
                  {
                      "DesktopLaunch", "DesktopAttach", "DesktopClick", "DesktopType",
-                     "DesktopGetText", "DesktopWait", "DesktopScreenshot"
+                     "DesktopGetText", "DesktopWait", "DesktopScreenshot", "ScreenCapture"
                  })
         {
             Assert.Contains(action, names);
         }
+    }
+
+    [Fact]
+    public async Task ScreenCapture_CreatesFullVirtualScreenImage()
+    {
+        var outputDir = CreateOutputDir();
+        var path = Path.Combine(outputDir, "full-screen.png");
+        var action = new ScreenCaptureAction();
+
+        var result = await action.ExecuteAsync(new ActionRequest
+        {
+            StepId = "capture_screen",
+            StepName = "capture_screen",
+            Inputs = new Dictionary<string, object?> { ["path"] = path }
+        }, CancellationToken.None);
+
+        Assert.True(result.Success, result.ErrorMessage);
+        Assert.True(File.Exists(path));
+        Assert.True(Convert.ToInt32(result.Outputs["width"]) > 0);
+        Assert.True(Convert.ToInt32(result.Outputs["height"]) > 0);
     }
 
     [Fact]

@@ -20,6 +20,8 @@ public sealed class Demo_Tests
         yield return ["samples/demos/d06-cross-channel/flow.json"];
         yield return ["samples/demos/d07-parameterized-query/flow.json"];
         yield return ["samples/demos/d08-failure-diagnostics/flow.json"];
+        yield return ["samples/demos/d09-rich-automation/flow.json"];
+        yield return ["samples/demos/d09-rich-automation/child-monitor.json"];
     }
 
     [Theory]
@@ -174,6 +176,38 @@ public sealed class Demo_Tests
         });
         Assert.True(run.Result.Success, FormatFailure(run.Result));
         Assert.Equal("Found 1", run.Context.Variables["ResultStatus"]?.ToString());
+    }
+
+    [Fact]
+    public async Task D09_RichAutomation_SucceedsWithOfflineFallback()
+    {
+        using var host = CreateHost();
+        var outputDir = Path.Combine(RepoRoot(), "demo-output", "d09-test", Guid.NewGuid().ToString("N"));
+        var flow = await host.LoadFlowAsync(SamplePath("samples/demos/d09-rich-automation/flow.json"));
+        var run = await host.RunAsync(flow, new RuntimeRunRequest
+        {
+            Parameters = new Dictionary<string, object?>
+            {
+                ["GoogleUrl"] = "http://127.0.0.1:1/",
+                ["FallbackUrl"] = SamplePath("samples/demos/d09-rich-automation/site/search.html"),
+                ["SearchQuery"] = "RPA automation",
+                ["OutputDir"] = outputDir,
+                ["Headless"] = true
+            },
+            ReportDirectory = Path.Combine(outputDir, "reports")
+        });
+
+        Assert.True(run.Result.Success, FormatFailure(run.Result));
+        Assert.Equal("offline-fallback", run.Context.Variables["BrowserMode"]?.ToString());
+        Assert.Equal("yes", run.Context.Variables["SearchVerified"]?.ToString());
+        Assert.Equal("yes", run.Context.Variables["NotepadVerified"]?.ToString());
+        Assert.Equal("3", run.Context.Variables["MonitorCount"]?.ToString());
+        Assert.Equal("6", run.Context.Variables["ReportImageCount"]?.ToString());
+        var shots = ((System.Collections.IEnumerable)run.Context.Variables["MonitorShots"]!).Cast<object?>().ToList();
+        Assert.Equal(6, shots.Count);
+        Assert.All(shots, shot => Assert.True(File.Exists(shot?.ToString())));
+        Assert.True(File.Exists(run.Context.Variables["ReportPath"]?.ToString()));
+        Assert.True(File.Exists(Path.Combine(outputDir, "summary.txt")));
     }
 
     [Fact]

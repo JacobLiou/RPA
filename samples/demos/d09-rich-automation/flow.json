@@ -1,0 +1,443 @@
+{
+  "flowId": "demo_d09_rich_automation",
+  "name": "D09 综合自动化：Google、Notepad 与全屏监控",
+  "version": "1.0.0",
+  "variables": {
+    "GoogleUrl": "https://www.google.com/",
+    "FallbackUrl": "samples/demos/d09-rich-automation/site/search.html",
+    "SearchQuery": "RPA automation",
+    "OutputDir": "demo-output/d09-rich-automation",
+    "Headless": false,
+    "MonitorShots": [],
+    "NotepadText": "",
+    "NotepadControlType": null
+  },
+  "steps": [
+    {
+      "id": "open_browser",
+      "name": "启动可见 Edge 浏览器",
+      "type": "CallMethod",
+      "action": "BrowserOpen",
+      "inputs": { "headless": "{{Headless}}", "channel": "msedge" },
+      "timeoutMs": 30000
+    },
+    {
+      "id": "search_with_fallback",
+      "name": "访问 Google 搜索，失败时切换本地搜索页",
+      "type": "TryCatch",
+      "trySteps": [
+        {
+          "id": "goto_google",
+          "name": "打开 Google",
+          "type": "CallMethod",
+          "action": "WebNavigate",
+          "inputs": { "url": "{{GoogleUrl}}" },
+          "timeoutMs": 20000
+        },
+        {
+          "id": "type_google_query",
+          "name": "输入 Google 搜索词",
+          "type": "CallMethod",
+          "action": "WebType",
+          "inputs": {
+            "selector": { "by": "css", "value": "[name='q']", "timeoutMs": 7000 },
+            "text": "{{SearchQuery}}"
+          },
+          "timeoutMs": 12000
+        },
+        {
+          "id": "submit_google_query",
+          "name": "回车提交 Google 搜索",
+          "type": "CallMethod",
+          "action": "WebPressKey",
+          "inputs": {
+            "selector": { "by": "css", "value": "[name='q']" },
+            "key": "Enter"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "wait_google_results",
+          "name": "等待 Google 结果",
+          "type": "CallMethod",
+          "action": "WebWaitFor",
+          "inputs": {
+            "selector": { "by": "css", "value": "#rso", "timeoutMs": 10000 }
+          },
+          "timeoutMs": 15000
+        },
+        {
+          "id": "read_google_results",
+          "name": "读取 Google 页面结果",
+          "type": "CallMethod",
+          "action": "WebGetText",
+          "inputs": {
+            "selector": { "by": "css", "value": "body" }
+          },
+          "outputs": { "text": "SearchPageText" },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "mark_google_mode",
+          "name": "记录在线模式",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "BrowserMode", "value": "google" },
+          "timeoutMs": 3000
+        }
+      ],
+      "catchSteps": [
+        {
+          "id": "goto_offline_search",
+          "name": "打开本地降级搜索页",
+          "type": "CallMethod",
+          "action": "WebNavigate",
+          "inputs": { "url": "{{FallbackUrl}}" },
+          "timeoutMs": 15000
+        },
+        {
+          "id": "type_offline_query",
+          "name": "输入本地搜索词",
+          "type": "CallMethod",
+          "action": "WebType",
+          "inputs": {
+            "selector": { "by": "css", "value": "[name='q']" },
+            "text": "{{SearchQuery}}"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "submit_offline_query",
+          "name": "回车提交本地搜索",
+          "type": "CallMethod",
+          "action": "WebPressKey",
+          "inputs": {
+            "selector": { "by": "css", "value": "[name='q']" },
+            "key": "Enter"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "wait_offline_results",
+          "name": "等待本地结果",
+          "type": "CallMethod",
+          "action": "WebWaitFor",
+          "inputs": {
+            "selector": { "by": "css", "value": "#results", "timeoutMs": 5000 }
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "read_offline_results",
+          "name": "读取本地结果",
+          "type": "CallMethod",
+          "action": "WebGetText",
+          "inputs": {
+            "selector": { "by": "css", "value": "body" }
+          },
+          "outputs": { "text": "SearchPageText" },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "mark_offline_mode",
+          "name": "记录降级模式",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "BrowserMode", "value": "offline-fallback" },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 90000
+    },
+    {
+      "id": "verify_search_results",
+      "name": "确认搜索结果包含 RPA",
+      "type": "If",
+      "inputs": {
+        "condition": "contains(SearchPageText, \"RPA\")"
+      },
+      "thenSteps": [
+        {
+          "id": "mark_search_verified",
+          "name": "搜索验证通过",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "SearchVerified", "value": "yes" },
+          "timeoutMs": 3000
+        }
+      ],
+      "elseSteps": [
+        {
+          "id": "fail_search_verification",
+          "name": "搜索内容不符合预期",
+          "type": "CallMethod",
+          "action": "AssertEquals",
+          "inputs": { "expected": "RPA", "actual": "{{SearchPageText}}" },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 5000
+    },
+    {
+      "id": "capture_search_page",
+      "name": "截取搜索结果页面",
+      "type": "CallMethod",
+      "action": "WebScreenshot",
+      "inputs": { "path": "{{OutputDir}}/01-search-page.png" },
+      "outputs": { "path": "CapturePath" },
+      "timeoutMs": 15000
+    },
+    {
+      "id": "append_search_page_capture",
+      "name": "登记搜索页截图",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": {
+        "name": "MonitorShots",
+        "value": "=append(MonitorShots, CapturePath)"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "capture_browser_screen",
+      "name": "截取浏览器所在全屏",
+      "type": "CallMethod",
+      "action": "ScreenCapture",
+      "inputs": { "path": "{{OutputDir}}/02-browser-screen.png" },
+      "outputs": {
+        "path": "CapturePath",
+        "width": "ScreenWidth",
+        "height": "ScreenHeight"
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "append_browser_screen_capture",
+      "name": "登记浏览器全屏截图",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": {
+        "name": "MonitorShots",
+        "value": "=append(MonitorShots, CapturePath)"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "prepare_notepad_content",
+      "name": "准备 Notepad 自动化日志",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": {
+        "name": "NotepadText",
+        "value": "RPA Platform rich automation\nBrowser mode: {{BrowserMode}}\nSearch query: {{SearchQuery}}\nScreen evidence: 6 images\nThis text was entered by DesktopType and read back for verification."
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "launch_notepad",
+      "name": "打开 Notepad",
+      "type": "CallMethod",
+      "action": "DesktopLaunch",
+      "inputs": { "fileName": "notepad.exe" },
+      "timeoutMs": 20000
+    },
+    {
+      "id": "type_notepad_with_fallback",
+      "name": "写入 Notepad，兼容新旧编辑器控件",
+      "type": "TryCatch",
+      "trySteps": [
+        {
+          "id": "type_notepad_document",
+          "name": "使用 Document 控件写入",
+          "type": "CallMethod",
+          "action": "DesktopType",
+          "inputs": {
+            "selector": {
+              "window": { "title": "*", "processName": "Notepad" },
+              "path": [{ "controlType": "Document" }],
+              "timeoutMs": 7000
+            },
+            "text": "{{NotepadText}}"
+          },
+          "timeoutMs": 12000
+        }
+      ],
+      "catchSteps": [
+        {
+          "id": "mark_legacy_notepad",
+          "name": "切换旧版 Notepad 控件",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "NotepadControlType", "value": "Edit" },
+          "timeoutMs": 3000
+        },
+        {
+          "id": "type_notepad_edit",
+          "name": "使用 Edit 控件写入",
+          "type": "CallMethod",
+          "action": "DesktopType",
+          "inputs": {
+            "selector": {
+              "window": { "title": "*", "processName": "Notepad" },
+              "path": [{ "controlType": "Edit" }],
+              "timeoutMs": 7000
+            },
+            "text": "{{NotepadText}}"
+          },
+          "timeoutMs": 12000
+        }
+      ],
+      "timeoutMs": 30000
+    },
+    {
+      "id": "select_notepad_control_type",
+      "name": "记录默认 Notepad 控件类型",
+      "type": "If",
+      "inputs": { "condition": "isNull(NotepadControlType)" },
+      "thenSteps": [
+        {
+          "id": "mark_document_notepad",
+          "name": "使用 Document 控件",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "NotepadControlType", "value": "Document" },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 5000
+    },
+    {
+      "id": "read_notepad_content",
+      "name": "回读 Notepad 内容",
+      "type": "CallMethod",
+      "action": "DesktopGetText",
+      "inputs": {
+        "selector": {
+          "window": { "title": "*", "processName": "Notepad" },
+          "path": [{ "controlType": "{{NotepadControlType}}" }],
+          "timeoutMs": 5000
+        }
+      },
+      "outputs": { "text": "NotepadReadback" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "verify_notepad_content",
+      "name": "校验 Notepad 回读内容",
+      "type": "If",
+      "inputs": {
+        "condition": "contains(NotepadReadback, \"RPA Platform\")"
+      },
+      "thenSteps": [
+        {
+          "id": "mark_notepad_verified",
+          "name": "Notepad 验证通过",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": { "name": "NotepadVerified", "value": "yes" },
+          "timeoutMs": 3000
+        }
+      ],
+      "elseSteps": [
+        {
+          "id": "fail_notepad_verification",
+          "name": "Notepad 内容不符合预期",
+          "type": "CallMethod",
+          "action": "AssertEquals",
+          "inputs": { "expected": "RPA Platform", "actual": "{{NotepadReadback}}" },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 5000
+    },
+    {
+      "id": "capture_notepad_window",
+      "name": "截取 Notepad 窗口",
+      "type": "CallMethod",
+      "action": "DesktopScreenshot",
+      "inputs": { "path": "{{OutputDir}}/03-notepad-window.png" },
+      "outputs": { "path": "CapturePath" },
+      "timeoutMs": 10000
+    },
+    {
+      "id": "append_notepad_capture",
+      "name": "登记 Notepad 截图",
+      "type": "CallMethod",
+      "action": "SetVariable",
+      "inputs": {
+        "name": "MonitorShots",
+        "value": "=append(MonitorShots, CapturePath)"
+      },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "invoke_screen_monitor",
+      "name": "调用连续全屏监控子流程",
+      "type": "InvokeFlow",
+      "inputs": {
+        "flowPath": "child-monitor.json",
+        "variables": {
+          "OutputDir": "{{OutputDir}}",
+          "MonitorShots": "{{MonitorShots}}"
+        }
+      },
+      "outputs": {
+        "MonitorShots": "MonitorShots",
+        "MonitorCount": "MonitorCount"
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "id": "build_html_report",
+      "name": "生成 HTML 图文报告",
+      "type": "CallMethod",
+      "action": "RunScript",
+      "inputs": {
+        "scriptPath": "samples/demos/d09-rich-automation/build_report.py",
+        "variables": {
+          "OutputDir": "{{OutputDir}}",
+          "BrowserMode": "{{BrowserMode}}",
+          "SearchQuery": "{{SearchQuery}}",
+          "SearchPageText": "{{SearchPageText}}",
+          "NotepadText": "{{NotepadText}}",
+          "MonitorShots": "{{MonitorShots}}",
+          "MonitorCount": "{{MonitorCount}}",
+          "ScreenWidth": "{{ScreenWidth}}",
+          "ScreenHeight": "{{ScreenHeight}}"
+        }
+      },
+      "outputs": {
+        "reportPath": "ReportPath",
+        "imageCount": "ReportImageCount"
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "id": "assert_six_images",
+      "name": "确认六份图像证据",
+      "type": "CallMethod",
+      "action": "AssertEquals",
+      "inputs": { "expected": "6", "actual": "{{ReportImageCount}}" },
+      "timeoutMs": 3000
+    },
+    {
+      "id": "write_text_summary",
+      "name": "写入文本摘要",
+      "type": "CallMethod",
+      "action": "WriteFile",
+      "inputs": {
+        "path": "{{OutputDir}}/summary.txt",
+        "content": "D09 rich automation completed\nBrowser={{BrowserMode}}\nNotepad={{NotepadVerified}}\nMonitorCount={{MonitorCount}}\nImages={{ReportImageCount}}\nReport={{ReportPath}}"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "id": "close_browser",
+      "name": "关闭自动化浏览器",
+      "type": "CallMethod",
+      "action": "BrowserClose",
+      "inputs": {},
+      "timeoutMs": 10000
+    }
+  ]
+}

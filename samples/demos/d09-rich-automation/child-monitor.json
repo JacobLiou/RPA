@@ -1,0 +1,69 @@
+{
+  "flowId": "demo_d09_screen_monitor",
+  "name": "D09 子流程：连续全屏监控",
+  "version": "1.0.0",
+  "variables": {
+    "OutputDir": "demo-output/d09-rich-automation",
+    "MonitorCount": 0,
+    "MonitorShots": []
+  },
+  "steps": [
+    {
+      "id": "monitor_loop",
+      "name": "每秒采集一次全屏，共 3 次",
+      "type": "While",
+      "inputs": {
+        "condition": "MonitorCount < 3",
+        "maxIterations": 5
+      },
+      "bodySteps": [
+        {
+          "id": "capture_full_screen",
+          "name": "捕获当前全屏",
+          "type": "CallMethod",
+          "action": "ScreenCapture",
+          "inputs": {
+            "path": "{{OutputDir}}/monitor-{{MonitorCount}}.png"
+          },
+          "outputs": {
+            "path": "CapturePath",
+            "width": "ScreenWidth",
+            "height": "ScreenHeight"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "append_screen_capture",
+          "name": "登记屏幕证据",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": {
+            "name": "MonitorShots",
+            "value": "=append(MonitorShots, CapturePath)"
+          },
+          "timeoutMs": 3000
+        },
+        {
+          "id": "increment_monitor_count",
+          "name": "监控计数加一",
+          "type": "CallMethod",
+          "action": "SetVariable",
+          "inputs": {
+            "name": "MonitorCount",
+            "value": "=MonitorCount + 1"
+          },
+          "timeoutMs": 3000
+        },
+        {
+          "id": "wait_next_capture",
+          "name": "等待下一次屏幕采样",
+          "type": "CallMethod",
+          "action": "Delay",
+          "inputs": { "milliseconds": 750 },
+          "timeoutMs": 3000
+        }
+      ],
+      "timeoutMs": 45000
+    }
+  ]
+}
