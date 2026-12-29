@@ -1,0 +1,67 @@
+{
+  "packageId": "bf1_web_invoice",
+  "name": "BF-1 Web Invoice Query",
+  "version": "1.0.0",
+  "entryFlow": "flows/main.json",
+  "requiredPacks": [
+    "ActionBrowser",
+    "ActionBuiltin"
+  ],
+  "parameters": [
+    {
+      "name": "SiteUrl",
+      "type": "string",
+      "required": false,
+      "description": "SiteUrl",
+      "defaultValue": "assets/index.html"
+    },
+    {
+      "name": "AppUrl",
+      "type": "string",
+      "required": false,
+      "description": "AppUrl",
+      "defaultValue": "assets/app.html"
+    },
+    {
+      "name": "LoginTarget",
+      "type": "string",
+      "required": false,
+      "description": "LoginTarget",
+      "defaultValue": "RpaPlatform.Samples/BF1"
+    },
+    {
+      "name": "Query",
+      "type": "string",
+      "required": false,
+      "description": "Query",
+      "defaultValue": "Ada"
+    },
+    {
+      "name": "StatusFilter",
+      "type": "string",
+      "required": false,
+      "description": "StatusFilter",
+      "defaultValue": "open"
+    },
+    {
+      "name": "ExportPath",
+      "type": "string",
+      "required": false,
+      "description": "ExportPath",
+      "defaultValue": "demo-output/bf1-result.json"
+    },
+    {
+      "name": "Headless",
+      "type": "string",
+      "required": false,
+      "description": "Headless",
+      "defaultValue": "true"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "ExportPath",
+      "description": "ExportPath"
+    }
+  ]
+}

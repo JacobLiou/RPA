@@ -44,10 +44,12 @@ dotnet run --project src/FlowRunnerCli -- run samples/bf1/flow.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf2/flow.json
 dotnet run --project src/FlowRunnerCli -- run samples/bf3/flow.json
 powershell -File samples/run-demos.ps1
+dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf1-web-invoice
 dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf2-invoice-clean
+dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf3-desktop-entry
 ```
 
-更多可运行案例见 [samples/README.md](samples/README.md)。打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或操作员 Runner（`FlowRunnerGUI`）。Studio 可加载标杆流和 `samples/demos` 流程并调试运行、发布目录包；Runner 扫描发布目录（配置键 `Runner:PackageDirectory`，默认 `packages`，可指向 `samples/packages` 体验），操作员选包、填参、启动并查看成功/失败、输出文件与诊断报告。
+BF-1 需先按 [samples/README.md](samples/README.md) 配置 Windows 凭据。更多可运行案例与标准包重建命令见该文档。打开 `RpaPlatform.sln` 可启动 Studio（`FlowDesigner`）或操作员 Runner（`FlowRunnerGUI`）。Studio 可加载标杆流和 `samples/demos` 流程并调试运行、发布目录包；Runner 扫描发布目录（配置键 `Runner:PackageDirectory`，默认 `packages`，可指向 `samples/packages` 体验），操作员选包、填参、启动并查看成功/失败、输出文件与诊断报告。
 
 ## 文档入口
 

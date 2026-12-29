@@ -28,8 +28,11 @@ Canonical manifest schema: [`src/Persistence/manifest.schema.json`](../../src/Pe
 ## 运行
 
 ```text
+FlowRunnerCli publish <flowPath> <packageOutputDir>
 FlowRunnerCli run-package <packageDir> [--param key=value]
 ```
+
+`publish` 会清空并重建目标目录。复制 `.exe` 资产时，如果同目录存在同名 `.dll`、`.deps.json`、`.runtimeconfig.json`，会一并写入 `assets/`，保证 .NET 桌面客户端可脱离原构建目录运行。
 
 Runtime 合并顺序：入口 flow 变量 → manifest 参数默认值 → 本次 `--param`。操作员只能覆盖 manifest 声明的参数。
 

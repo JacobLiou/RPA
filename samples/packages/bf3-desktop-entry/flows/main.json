@@ -1,0 +1,254 @@
+{
+  "flowId": "bf3_desktop_entry",
+  "name": "BF-3 Desktop Entry And Check",
+  "version": "1.0.0",
+  "variables": {
+    "ClientPath": "assets/Bf3Client.exe",
+    "CustomerName": "Ada",
+    "Amount": "120.00",
+    "ScreenshotPath": "demo-output/bf3-result.png"
+  },
+  "steps": [
+    {
+      "id": "launch_client",
+      "type": "CallMethod",
+      "name": "Launch desktop client",
+      "action": "DesktopLaunch",
+      "inputs": {
+        "fileName": "{{ClientPath}}"
+      },
+      "outputs": {},
+      "timeoutMs": 20000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "wait_name",
+      "type": "CallMethod",
+      "name": "Wait for name field",
+      "action": "DesktopWait",
+      "inputs": {
+        "selector": {
+          "window": {
+            "title": "BF-3 Entry Client",
+            "processName": "Bf3Client"
+          },
+          "path": [
+            {
+              "controlType": "Edit",
+              "automationId": "txtName"
+            }
+          ],
+          "timeoutMs": 10000
+        }
+      },
+      "outputs": {},
+      "timeoutMs": 15000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "type_name",
+      "type": "CallMethod",
+      "name": "Type customer name",
+      "action": "DesktopType",
+      "inputs": {
+        "selector": {
+          "window": {
+            "title": "BF-3 Entry Client",
+            "processName": "Bf3Client"
+          },
+          "path": [
+            {
+              "controlType": "Edit",
+              "automationId": "txtName"
+            }
+          ],
+          "timeoutMs": 5000
+        },
+        "text": "{{CustomerName}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "type_amount",
+      "type": "CallMethod",
+      "name": "Type amount",
+      "action": "DesktopType",
+      "inputs": {
+        "selector": {
+          "window": {
+            "title": "BF-3 Entry Client",
+            "processName": "Bf3Client"
+          },
+          "path": [
+            {
+              "controlType": "Edit",
+              "automationId": "txtAmount"
+            }
+          ],
+          "timeoutMs": 5000
+        },
+        "text": "{{Amount}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "click_submit",
+      "type": "CallMethod",
+      "name": "Submit entry",
+      "action": "DesktopClick",
+      "inputs": {
+        "selector": {
+          "window": {
+            "title": "BF-3 Entry Client",
+            "processName": "Bf3Client"
+          },
+          "path": [
+            {
+              "controlType": "Button",
+              "automationId": "btnSubmit"
+            }
+          ],
+          "timeoutMs": 5000
+        }
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "wait_result",
+      "type": "CallMethod",
+      "name": "Wait for result",
+      "action": "DesktopWait",
+      "inputs": {
+        "selector": {
+          "window": {
+            "title": "BF-3 Entry Client",
+            "processName": "Bf3Client"
+          },
+          "path": [
+            {
+              "controlType": "Text",
+              "automationId": "lblResult"
+            }
+          ],
+          "timeoutMs": 5000
+        }
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "read_result",
+      "type": "CallMethod",
+      "name": "Read result",
+      "action": "DesktopGetText",
+      "inputs": {
+        "selector": {
+          "window": {
+            "title": "BF-3 Entry Client",
+            "processName": "Bf3Client"
+          },
+          "path": [
+            {
+              "controlType": "Text",
+              "automationId": "lblResult"
+            }
+          ],
+          "timeoutMs": 5000
+        }
+      },
+      "outputs": {
+        "text": "ResultText"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "assert_result",
+      "type": "CallMethod",
+      "name": "Assert saved result",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "Saved: Ada 120.00",
+        "actual": "{{ResultText}}"
+      },
+      "outputs": {},
+      "timeoutMs": 3000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "screenshot",
+      "type": "CallMethod",
+      "name": "Capture client",
+      "action": "DesktopScreenshot",
+      "inputs": {
+        "path": "{{ScreenshotPath}}"
+      },
+      "outputs": {
+        "path": "ScreenshotPath"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    }
+  ]
+}

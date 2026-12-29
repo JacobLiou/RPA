@@ -1,0 +1,46 @@
+{
+  "packageId": "bf3_desktop_entry",
+  "name": "BF-3 Desktop Entry And Check",
+  "version": "1.0.0",
+  "entryFlow": "flows/main.json",
+  "requiredPacks": [
+    "ActionBuiltin",
+    "ActionDesktop"
+  ],
+  "parameters": [
+    {
+      "name": "ClientPath",
+      "type": "string",
+      "required": false,
+      "description": "ClientPath",
+      "defaultValue": "assets/Bf3Client.exe"
+    },
+    {
+      "name": "CustomerName",
+      "type": "string",
+      "required": false,
+      "description": "CustomerName",
+      "defaultValue": "Ada"
+    },
+    {
+      "name": "Amount",
+      "type": "string",
+      "required": false,
+      "description": "Amount",
+      "defaultValue": "120.00"
+    },
+    {
+      "name": "ScreenshotPath",
+      "type": "string",
+      "required": false,
+      "description": "ScreenshotPath",
+      "defaultValue": "demo-output/bf3-result.png"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "ScreenshotPath",
+      "description": "ScreenshotPath"
+    }
+  ]
+}

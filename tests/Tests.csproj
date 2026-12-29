@@ -32,6 +32,7 @@
     <ProjectReference Include="..\src\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\src\FlowDesigner\FlowDesigner.csproj" />
     <ProjectReference Include="..\src\FlowRunnerGUI\FlowRunnerGUI.csproj" />
+    <ProjectReference Include="..\src\FlowRunnerCli\FlowRunnerCli.csproj" />
     <ProjectReference Include="..\src\Runtime\Runtime.csproj" />
   </ItemGroup>
 

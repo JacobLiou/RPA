@@ -256,6 +256,19 @@ public sealed class FlowPackagePublisher
             File.Copy(resolved, destination);
         }
 
+        if (resolved.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var suffix in new[] { ".dll", ".deps.json", ".runtimeconfig.json" })
+            {
+                var companion = Path.ChangeExtension(resolved, suffix);
+                var companionDestination = Path.Combine(packageRoot, "assets", Path.GetFileName(companion));
+                if (File.Exists(companion) && !File.Exists(companionDestination))
+                {
+                    File.Copy(companion, companionDestination);
+                }
+            }
+        }
+
         return "assets/" + fileName;
     }
 

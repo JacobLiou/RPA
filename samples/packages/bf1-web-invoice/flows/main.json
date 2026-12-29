@@ -1,0 +1,386 @@
+{
+  "flowId": "bf1_web_invoice",
+  "name": "BF-1 Web Invoice Query",
+  "version": "1.0.0",
+  "variables": {
+    "SiteUrl": "assets/index.html",
+    "AppUrl": "assets/app.html",
+    "LoginTarget": "RpaPlatform.Samples/BF1",
+    "Query": "Ada",
+    "StatusFilter": "open",
+    "ExportPath": "demo-output/bf1-result.json",
+    "Headless": true
+  },
+  "steps": [
+    {
+      "id": "read_login_credential",
+      "type": "CallMethod",
+      "name": "Read login credential",
+      "action": "GetCredential",
+      "inputs": {
+        "target": "{{LoginTarget}}"
+      },
+      "outputs": {
+        "userName": "UserName",
+        "password": "Password"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "open_browser",
+      "type": "CallMethod",
+      "name": "Open browser",
+      "action": "BrowserOpen",
+      "inputs": {
+        "headless": "{{Headless}}",
+        "channel": "msedge"
+      },
+      "outputs": {},
+      "timeoutMs": 30000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "goto_login",
+      "type": "CallMethod",
+      "name": "Open login page",
+      "action": "WebNavigate",
+      "inputs": {
+        "url": "{{SiteUrl}}"
+      },
+      "outputs": {},
+      "timeoutMs": 30000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "type_user",
+      "type": "CallMethod",
+      "name": "Type username",
+      "action": "WebType",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#username"
+        },
+        "text": "{{UserName}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "type_password",
+      "type": "CallMethod",
+      "name": "Type password",
+      "action": "WebType",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#password"
+        },
+        "text": "{{Password}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "click_login",
+      "type": "CallMethod",
+      "name": "Submit login",
+      "action": "WebClick",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#login"
+        }
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "goto_query",
+      "type": "CallMethod",
+      "name": "Open query page",
+      "action": "WebNavigate",
+      "inputs": {
+        "url": "{{AppUrl}}"
+      },
+      "outputs": {},
+      "timeoutMs": 30000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "wait_query",
+      "type": "CallMethod",
+      "name": "Wait for query page",
+      "action": "WebWaitFor",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#query",
+          "timeoutMs": 10000
+        }
+      },
+      "outputs": {},
+      "timeoutMs": 15000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "type_query",
+      "type": "CallMethod",
+      "name": "Type query",
+      "action": "WebType",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#query"
+        },
+        "text": "{{Query}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "select_status",
+      "type": "CallMethod",
+      "name": "Select status",
+      "action": "WebSelect",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#status-filter"
+        },
+        "value": "{{StatusFilter}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "click_search",
+      "type": "CallMethod",
+      "name": "Search",
+      "action": "WebClick",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#search"
+        }
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "wait_results",
+      "type": "CallMethod",
+      "name": "Wait for results",
+      "action": "WebWaitFor",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#results tbody tr",
+          "timeoutMs": 10000
+        }
+      },
+      "outputs": {},
+      "timeoutMs": 15000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "read_status",
+      "type": "CallMethod",
+      "name": "Read status",
+      "action": "WebGetText",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#status"
+        }
+      },
+      "outputs": {
+        "text": "ResultStatus"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "extract_table",
+      "type": "CallMethod",
+      "name": "Extract result table",
+      "action": "WebExtractTable",
+      "inputs": {
+        "selector": {
+          "by": "css",
+          "value": "#results"
+        }
+      },
+      "outputs": {
+        "rows": "ResultRows"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "screenshot",
+      "type": "CallMethod",
+      "name": "Capture results",
+      "action": "WebScreenshot",
+      "inputs": {
+        "path": "{{ExportPath}}.png"
+      },
+      "outputs": {
+        "path": "ScreenshotPath"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "export_rows",
+      "type": "CallMethod",
+      "name": "Export results",
+      "action": "WriteFile",
+      "inputs": {
+        "path": "{{ExportPath}}",
+        "content": "{{ResultRows}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "assert_status",
+      "type": "CallMethod",
+      "name": "Assert found count",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "Found 2",
+        "actual": "{{ResultStatus}}"
+      },
+      "outputs": {},
+      "timeoutMs": 5000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "close_browser",
+      "type": "CallMethod",
+      "name": "Close browser",
+      "action": "BrowserClose",
+      "inputs": {},
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    }
+  ]
+}

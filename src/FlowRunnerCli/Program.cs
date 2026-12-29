@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Persistence;
 using Runtime;
 
 var configuration = new ConfigurationBuilder()
@@ -23,7 +24,7 @@ if (args.Length == 0)
 }
 
 var command = args[0].ToLowerInvariant();
-if (command is not ("run" or "run-package"))
+if (command is not ("run" or "run-package" or "publish"))
 {
     PrintUsage();
     return 1;
@@ -32,6 +33,12 @@ if (command is not ("run" or "run-package"))
 if (args.Length < 2)
 {
     Console.WriteLine(command == "run-package" ? "Please provide package directory." : "Please provide flow path.");
+    return 1;
+}
+
+if (command == "publish" && args.Length < 3)
+{
+    Console.WriteLine("Please provide package output directory.");
     return 1;
 }
 
@@ -54,6 +61,20 @@ using var runtime = new RuntimeHost(new RuntimeOptions
 
 try
 {
+    if (command == "publish")
+    {
+        var flow = await runtime.LoadFlowAsync(targetPath);
+        var package = await runtime.PublishPackageAsync(new FlowPackagePublishRequest
+        {
+            Flow = flow,
+            SourceFlowPath = targetPath,
+            OutputDirectory = args[2],
+            AssetSearchRoots = [Directory.GetCurrentDirectory(), Path.GetDirectoryName(Path.GetFullPath(targetPath))!]
+        });
+        logger.LogInformation("Package published: {PackageId}, Path={PackagePath}", package.Manifest.PackageId, package.PackageDirectory);
+        return 0;
+    }
+
     RuntimeRunResult run;
     if (command == "run-package")
     {
@@ -91,6 +112,7 @@ catch (Exception ex)
 static void PrintUsage()
 {
     Console.WriteLine("Usage:");
+    Console.WriteLine("  publish <flowPath> <packageOutputDir>");
     Console.WriteLine("  run <flowPath> [--start-index N] [--report-dir dir] [--param key=value]");
     Console.WriteLine("  run-package <packageDir> [--start-index N] [--report-dir dir] [--param key=value]");
 }

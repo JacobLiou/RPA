@@ -61,10 +61,28 @@ dotnet run --project src/FlowRunnerCli -- run samples/demos/d07-parameterized-qu
 
 ## 已发布目录包
 
-BF-2 可发布为目录包后用 CLI 复跑：
+| 标杆流 | 包目录 | 默认输出 |
+|---|---|---|
+| BF-1 | `samples/packages/bf1-web-invoice` | JSON 查询结果与截图 |
+| BF-2 | `samples/packages/bf2-invoice-clean` | 清洗后的 CSV 与 Excel |
+| BF-3 | `samples/packages/bf3-desktop-entry` | 桌面客户端结果截图 |
+
+Runner 将 `Runner:PackageDirectory` 指向 `samples/packages` 后即可发现三条标准包。CLI 也可直接复跑：
 
 ```powershell
-dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf2-invoice-clean --param OutputCsv=demo-output/bf2-clean.csv --param OutputExcel=demo-output/bf2-clean.xlsx
+dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf1-web-invoice
+dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf2-invoice-clean
+dotnet run --project src/FlowRunnerCli -- run-package samples/packages/bf3-desktop-entry
 ```
 
-Studio 打开流程后可点「发布」，导出 `manifest.json` + `flows/` + `assets/`。含明文密码的流程会被拒绝发布。
+BF-1 需要先配置前文所述凭据。可用 `--param LoginTarget=<target>` 覆盖目标；各包输出参数可用 `--param` 指向包外目录。
+
+Studio 打开流程后可点「发布」，导出 `manifest.json` + `flows/` + `assets/`。也可通过 CLI 重建标准包（目标目录会被清空后重建）：
+
+```powershell
+dotnet run --project src/FlowRunnerCli -- publish samples/bf1/flow.json samples/packages/bf1-web-invoice
+dotnet run --project src/FlowRunnerCli -- publish samples/bf2/flow.json samples/packages/bf2-invoice-clean
+dotnet run --project src/FlowRunnerCli -- publish samples/bf3/flow.json samples/packages/bf3-desktop-entry
+```
+
+含明文密码的流程会被拒绝发布。
