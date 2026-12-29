@@ -1,0 +1,50 @@
+{
+  "packageId": "bf2-invoice-clean",
+  "name": "BF-2 Invoice Clean",
+  "version": "1.0.0",
+  "entryFlow": "flows/main.json",
+  "requiredPacks": [
+    "ActionBuiltin",
+    "ActionData"
+  ],
+  "parameters": [
+    {
+      "name": "InputCsv",
+      "type": "string",
+      "required": false,
+      "description": "InputCsv",
+      "defaultValue": "assets/invoices.csv"
+    },
+    {
+      "name": "OutputCsv",
+      "type": "string",
+      "required": false,
+      "description": "OutputCsv",
+      "defaultValue": "demo-output/bf2-clean.csv"
+    },
+    {
+      "name": "OutputExcel",
+      "type": "string",
+      "required": false,
+      "description": "OutputExcel",
+      "defaultValue": "demo-output/bf2-clean.xlsx"
+    },
+    {
+      "name": "ExpectedCount",
+      "type": "string",
+      "required": false,
+      "description": "ExpectedCount",
+      "defaultValue": "3"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "OutputCsv",
+      "description": "OutputCsv"
+    },
+    {
+      "name": "OutputExcel",
+      "description": "OutputExcel"
+    }
+  ]
+}

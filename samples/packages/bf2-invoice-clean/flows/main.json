@@ -1,0 +1,210 @@
+{
+  "flowId": "bf2_invoice_clean",
+  "name": "BF-2 Invoice Clean And Export",
+  "version": "1.0.0",
+  "variables": {
+    "InputCsv": "assets/invoices.csv",
+    "OutputCsv": "demo-output/bf2-clean.csv",
+    "OutputExcel": "demo-output/bf2-clean.xlsx",
+    "Cleaned": [],
+    "ExpectedCount": 3
+  },
+  "steps": [
+    {
+      "id": "read_csv",
+      "type": "CallMethod",
+      "name": "Read invoice CSV",
+      "action": "ReadCsv",
+      "inputs": {
+        "path": "{{InputCsv}}"
+      },
+      "outputs": {
+        "rows": "Rows",
+        "rowCount": "InputCount"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "clean_rows",
+      "type": "ForEach",
+      "name": "Clean and keep valid rows",
+      "action": null,
+      "inputs": {
+        "items": "{{Rows}}",
+        "itemName": "Row"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [
+        {
+          "id": "trim_customer",
+          "type": "CallMethod",
+          "name": "Trim customer",
+          "action": "SetVariable",
+          "inputs": {
+            "name": "Customer",
+            "value": "=toString(Row.Customer).Trim()"
+          },
+          "outputs": {},
+          "timeoutMs": 3000,
+          "retry": 0,
+          "onError": "Stop",
+          "thenSteps": [],
+          "elseSteps": [],
+          "bodySteps": [],
+          "trySteps": [],
+          "catchSteps": []
+        },
+        {
+          "id": "keep_valid",
+          "type": "If",
+          "name": "Keep valid invoice",
+          "action": null,
+          "inputs": {
+            "condition": "len(Customer) \u003E 0 \u0026\u0026 isNumber(Row.Amount)"
+          },
+          "outputs": {},
+          "timeoutMs": 3000,
+          "retry": 0,
+          "onError": "Stop",
+          "thenSteps": [
+            {
+              "id": "append_clean",
+              "type": "CallMethod",
+              "name": "Append cleaned row",
+              "action": "SetVariable",
+              "inputs": {
+                "name": "Cleaned",
+                "value": "=append(Cleaned, Row)"
+              },
+              "outputs": {},
+              "timeoutMs": 3000,
+              "retry": 0,
+              "onError": "Stop",
+              "thenSteps": [],
+              "elseSteps": [],
+              "bodySteps": [],
+              "trySteps": [],
+              "catchSteps": []
+            }
+          ],
+          "elseSteps": [],
+          "bodySteps": [],
+          "trySteps": [],
+          "catchSteps": []
+        }
+      ],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "assert_clean_count",
+      "type": "CallMethod",
+      "name": "Assert cleaned count",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "{{ExpectedCount}}",
+        "actual": "=len(Cleaned)"
+      },
+      "outputs": {},
+      "timeoutMs": 3000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "write_csv",
+      "type": "CallMethod",
+      "name": "Write cleaned CSV",
+      "action": "WriteCsv",
+      "inputs": {
+        "path": "{{OutputCsv}}",
+        "rows": "{{Cleaned}}"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "write_excel",
+      "type": "CallMethod",
+      "name": "Write cleaned Excel",
+      "action": "WriteExcel",
+      "inputs": {
+        "path": "{{OutputExcel}}",
+        "rows": "{{Cleaned}}",
+        "sheet": "Clean"
+      },
+      "outputs": {},
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "read_excel",
+      "type": "CallMethod",
+      "name": "Read cleaned Excel",
+      "action": "ReadExcel",
+      "inputs": {
+        "path": "{{OutputExcel}}",
+        "sheet": "Clean"
+      },
+      "outputs": {
+        "rowCount": "ExcelCount"
+      },
+      "timeoutMs": 10000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    },
+    {
+      "id": "assert_excel_count",
+      "type": "CallMethod",
+      "name": "Assert Excel count",
+      "action": "AssertEquals",
+      "inputs": {
+        "expected": "{{ExpectedCount}}",
+        "actual": "{{ExcelCount}}"
+      },
+      "outputs": {},
+      "timeoutMs": 3000,
+      "retry": 0,
+      "onError": "Stop",
+      "thenSteps": [],
+      "elseSteps": [],
+      "bodySteps": [],
+      "trySteps": [],
+      "catchSteps": []
+    }
+  ]
+}
