@@ -123,6 +123,7 @@ public sealed class ExecutionContext
 
     /// <summary>可选流程根目录。目录包运行时，相对子流程路径相对该根目录解析。</summary>
     public string? FlowRoot { get; init; }
+    public ICredentialStore? CredentialStore { get; init; }
 
     /// <summary>InvokeFlow 注入到子流程的变量覆盖（在子流程默认 variables 之后应用）。</summary>
     public Dictionary<string, object?>? VariableOverrides { get; init; }
@@ -153,7 +154,8 @@ public static class VariableResolver
     public static object? ResolveNode(
         JsonNode? node,
         IReadOnlyDictionary<string, object?> variables,
-        IExpressionEvaluator? evaluator = null)
+        IExpressionEvaluator? evaluator = null,
+        ICredentialStore? credentialStore = null)
     {
         if (node is null)
         {
@@ -164,7 +166,7 @@ public static class VariableResolver
         {
             if (value.TryGetValue<string>(out var str))
             {
-                return ResolveInputString(str, variables, evaluator);
+                return ResolveInputString(str, variables, evaluator, credentialStore);
             }
 
             if (value.TryGetValue<bool>(out var b))
@@ -192,7 +194,7 @@ public static class VariableResolver
             var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             foreach (var kv in obj)
             {
-                result[kv.Key] = ResolveNode(kv.Value, variables, evaluator);
+                result[kv.Key] = ResolveNode(kv.Value, variables, evaluator, credentialStore);
             }
 
             return result;
@@ -203,7 +205,7 @@ public static class VariableResolver
             var result = new List<object?>();
             foreach (var item in arr)
             {
-                result.Add(ResolveNode(item, variables, evaluator));
+                result.Add(ResolveNode(item, variables, evaluator, credentialStore));
             }
 
             return result;
@@ -218,11 +220,17 @@ public static class VariableResolver
     public static object? ResolveInputString(
         string input,
         IReadOnlyDictionary<string, object?> variables,
-        IExpressionEvaluator? evaluator = null)
+        IExpressionEvaluator? evaluator = null,
+        ICredentialStore? credentialStore = null)
     {
         if (input.StartsWith("==", StringComparison.Ordinal))
         {
             return input[1..];
+        }
+
+        if (CredentialReference.IsReference(input))
+        {
+            return CredentialReference.ResolvePassword(input, credentialStore);
         }
 
         if (input.StartsWith('=') && evaluator is not null)
@@ -372,7 +380,7 @@ public sealed class FlowRunner
 
             foreach (var kv in definition.Variables)
             {
-                context.Variables[kv.Key] = VariableResolver.ResolveNode(kv.Value, context.Variables, _evaluator);
+                context.Variables[kv.Key] = VariableResolver.ResolveNode(kv.Value, context.Variables, _evaluator, context.CredentialStore);
             }
 
             if (context.VariableOverrides is not null)
@@ -599,9 +607,12 @@ public sealed class FlowRunner
         catch (Exception ex)
         {
             result.Status = StepStatus.Failed;
-            result.ErrorCode = ex.Message.StartsWith(ErrorCodes.MaxIterations, StringComparison.Ordinal)
-                ? ErrorCodes.MaxIterations
-                : ErrorCodes.ActionFailed;
+            result.ErrorCode = ex switch
+            {
+                CredentialStoreException credentialError => credentialError.ErrorCode,
+                _ when ex.Message.StartsWith(ErrorCodes.MaxIterations, StringComparison.Ordinal) => ErrorCodes.MaxIterations,
+                _ => ErrorCodes.ActionFailed
+            };
             result.ErrorMessage = ex.Message;
             _logger.LogError(ex, "Step failed: {StepId}", step.Id);
         }
@@ -637,7 +648,7 @@ public sealed class FlowRunner
             throw new InvalidOperationException($"Step '{step.Id}' must specify action.");
         }
 
-        var resolvedInputs = ResolveInputs(step.Inputs, context.Variables);
+        var resolvedInputs = ResolveInputs(step.Inputs, context.Variables, context.CredentialStore);
         stepResult.InputSnapshot = resolvedInputs;
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -700,7 +711,7 @@ public sealed class FlowRunner
             throw new InvalidOperationException("If step requires inputs.condition.");
         }
 
-        var value = ConvertToBoolean(EvaluateConditionNode(conditionNode, context.Variables));
+        var value = ConvertToBoolean(EvaluateConditionNode(conditionNode, context.Variables, context.CredentialStore));
         var branch = value ? step.ThenSteps : step.ElseSteps;
 
         foreach (var child in branch)
@@ -726,7 +737,7 @@ public sealed class FlowRunner
             throw new InvalidOperationException("ForEach step requires inputs.items.");
         }
 
-        var resolved = VariableResolver.ResolveNode(itemsNode, context.Variables, _evaluator);
+        var resolved = VariableResolver.ResolveNode(itemsNode, context.Variables, _evaluator, context.CredentialStore);
         if (resolved is string || resolved is not System.Collections.IEnumerable enumerable)
         {
             throw new InvalidOperationException("ForEach inputs.items must be array.");
@@ -737,13 +748,13 @@ public sealed class FlowRunner
         var variableName = "CurrentItem";
         if (step.Inputs.TryGetValue("itemName", out var itemNameNode))
         {
-            variableName = VariableResolver.ResolveNode(itemNameNode, context.Variables, _evaluator)?.ToString() ?? variableName;
+            variableName = VariableResolver.ResolveNode(itemNameNode, context.Variables, _evaluator, context.CredentialStore)?.ToString() ?? variableName;
         }
 
         string? indexName = null;
         if (step.Inputs.TryGetValue("indexName", out var indexNameNode))
         {
-            indexName = VariableResolver.ResolveNode(indexNameNode, context.Variables, _evaluator)?.ToString();
+            indexName = VariableResolver.ResolveNode(indexNameNode, context.Variables, _evaluator, context.CredentialStore)?.ToString();
             if (string.IsNullOrWhiteSpace(indexName))
             {
                 indexName = null;
@@ -804,7 +815,7 @@ public sealed class FlowRunner
         var maxIterations = 10_000;
         if (step.Inputs.TryGetValue("maxIterations", out var maxNode))
         {
-            var resolvedMax = VariableResolver.ResolveNode(maxNode, context.Variables, _evaluator);
+            var resolvedMax = VariableResolver.ResolveNode(maxNode, context.Variables, _evaluator, context.CredentialStore);
             maxIterations = Math.Max(1, Convert.ToInt32(resolvedMax));
         }
 
@@ -819,7 +830,7 @@ public sealed class FlowRunner
                     return;
                 }
 
-                if (!ConvertToBoolean(EvaluateConditionNode(conditionNode, context.Variables)))
+                if (!ConvertToBoolean(EvaluateConditionNode(conditionNode, context.Variables, context.CredentialStore)))
                 {
                     break;
                 }
@@ -950,7 +961,7 @@ public sealed class FlowRunner
             throw new InvalidOperationException("InvokeFlow step requires inputs.flowPath.");
         }
 
-        var flowPath = VariableResolver.ResolveNode(flowPathNode, context.Variables, _evaluator)?.ToString();
+        var flowPath = VariableResolver.ResolveNode(flowPathNode, context.Variables, _evaluator, context.CredentialStore)?.ToString();
         if (string.IsNullOrWhiteSpace(flowPath))
         {
             throw new InvalidOperationException("InvokeFlow inputs.flowPath resolved to empty.");
@@ -964,7 +975,7 @@ public sealed class FlowRunner
         Dictionary<string, object?>? overrides = null;
         if (step.Inputs.TryGetValue("variables", out var variablesNode) && variablesNode is not null)
         {
-            var resolved = VariableResolver.ResolveNode(variablesNode, context.Variables, _evaluator);
+            var resolved = VariableResolver.ResolveNode(variablesNode, context.Variables, _evaluator, context.CredentialStore);
             if (resolved is Dictionary<string, object?> dict)
             {
                 overrides = dict;
@@ -1002,6 +1013,7 @@ public sealed class FlowRunner
             OnStepCompleted = context.OnStepCompleted,
             FlowLoader = context.FlowLoader,
             FlowRoot = context.FlowRoot,
+            CredentialStore = context.CredentialStore,
             VariableOverrides = overrides,
             CallDepth = context.CallDepth + 1,
             LoopDepth = context.LoopDepth
@@ -1051,7 +1063,10 @@ public sealed class FlowRunner
             (failed is null ? "." : $" at step '{failed.StepId}': {failed.ErrorMessage}");
     }
 
-    private object? EvaluateConditionNode(JsonNode? conditionNode, IReadOnlyDictionary<string, object?> variables)
+    private object? EvaluateConditionNode(
+        JsonNode? conditionNode,
+        IReadOnlyDictionary<string, object?> variables,
+        ICredentialStore? credentialStore)
     {
         // D2: 含 {{ 走插值+真值旧逻辑；否则整体按表达式求值
         if (conditionNode is JsonValue jsonValue &&
@@ -1061,7 +1076,7 @@ public sealed class FlowRunner
             return _evaluator.Evaluate(conditionText, variables);
         }
 
-        return VariableResolver.ResolveNode(conditionNode, variables, _evaluator);
+        return VariableResolver.ResolveNode(conditionNode, variables, _evaluator, credentialStore);
     }
 
     private static string ResolveSubflowPath(string flowPath, string? parentSourceDirectory, string? flowRoot)
@@ -1088,12 +1103,13 @@ public sealed class FlowRunner
 
     private Dictionary<string, object?> ResolveInputs(
         Dictionary<string, JsonNode?> inputs,
-        Dictionary<string, object?> variables)
+        Dictionary<string, object?> variables,
+        ICredentialStore? credentialStore)
     {
         var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in inputs)
         {
-            result[kv.Key] = VariableResolver.ResolveNode(kv.Value, variables, _evaluator);
+            result[kv.Key] = VariableResolver.ResolveNode(kv.Value, variables, _evaluator, credentialStore);
         }
 
         return result;

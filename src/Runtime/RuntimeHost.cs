@@ -20,6 +20,7 @@ public sealed class RuntimeOptions
     public string PythonCommand { get; init; } = "python";
     public string ScriptRoot { get; init; } = Directory.GetCurrentDirectory();
     public ILoggerFactory? LoggerFactory { get; init; }
+    public ICredentialStore? CredentialStore { get; init; }
 }
 
 public sealed class RuntimeRunRequest
@@ -59,6 +60,7 @@ public sealed class RuntimeHost : IDisposable
 
     private readonly RuntimeOptions _options;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly ICredentialStore _credentialStore;
     private readonly FlowJsonRepository _flows;
     private readonly FlowPackageRepository _packages;
     private readonly FlowPackagePublisher _publisher;
@@ -69,6 +71,7 @@ public sealed class RuntimeHost : IDisposable
     {
         _options = options;
         _loggerFactory = options.LoggerFactory ?? NullLoggerFactory.Instance;
+        _credentialStore = options.CredentialStore ?? new WindowsCredentialStore();
         _flows = new FlowJsonRepository(options.SchemaPath, _loggerFactory.CreateLogger<FlowJsonRepository>());
         var manifestSchema = options.ManifestSchemaPath
                              ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.SchemaPath)) ?? string.Empty, "manifest.schema.json");
@@ -79,6 +82,7 @@ public sealed class RuntimeHost : IDisposable
     }
 
     public IReadOnlyCollection<IActionHandler> RegisteredActions => _registry.Handlers.ToList();
+    public ICredentialStore CredentialStore => _credentialStore;
 
     public FlowExecutionContext? CurrentContext { get; private set; }
 
@@ -156,6 +160,7 @@ public sealed class RuntimeHost : IDisposable
             OnStepCompleted = request.OnStepCompleted,
             VariableOverrides = parameters,
             FlowRoot = request.FlowRoot,
+            CredentialStore = _credentialStore,
             FlowLoader = async (path, ct) =>
             {
                 var loaded = await _flows.LoadAsync(path, ct);
@@ -207,6 +212,7 @@ public sealed class RuntimeHost : IDisposable
         registry.RegisterFromAssembly(typeof(BrowserOpenAction).Assembly);
         registry.RegisterFromAssembly(typeof(ReadCsvAction).Assembly);
         registry.RegisterFromAssembly(typeof(DesktopLaunchAction).Assembly);
+        registry.Register(new GetCredentialAction(_credentialStore));
         registry.Register(new RunScriptAction(new PythonScriptExecutor(
             _options.PythonCommand,
             scriptRoot,
@@ -271,7 +277,9 @@ public sealed class RuntimeHost : IDisposable
 
     private static string? BindRelativePath(string? text, string root)
     {
-        if (string.IsNullOrWhiteSpace(text) || Path.IsPathRooted(text))
+        if (string.IsNullOrWhiteSpace(text) ||
+            CredentialReference.IsReference(text) ||
+            Path.IsPathRooted(text))
         {
             return null;
         }

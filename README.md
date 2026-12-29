@@ -9,6 +9,7 @@ Agent 工作方式见 [AGENTS.md](AGENTS.md)。Cursor 通过 `.cursor/rules/agen
 - 流程引擎：顺序 / If / ForEach / While / TryCatch / InvokeFlow
 - 表达式：`{{Var}}` 插值、If 条件表达式、输入 `=` 求值
 - 动作：文件、HTTP、断言、延时、进程、SetVariable、Break/Continue、RunScript、Playwright 浏览器动作、CSV/Excel 表格动作、FlaUI 桌面动作
+- 凭据：Windows Credential Manager、GetCredential、`credential:<target>` 引用、快照/日志/报告脱敏
 - 宿主：CLI、WPF 设计器、WPF 运行器，共用 Runtime
 - 调试：断点、单步、步骤快照
 

@@ -101,7 +101,7 @@ Studio 调试与 Runner 运行走同一 Runtime，不另写执行器。断点、
 这些冲突在实现前按文档结论处理，不在编码时临时决定。
 
 1. **schema 与引擎不一致。** 已修复：schema 声明 `inputs.flowPath` / `inputs.variables` / `inputs.selector` 对象，规格同步更新。
-2. **ADR-0001 D3。** 已落地 `SecretString`、`SensitiveKeys`、`SnapshotSanitizer`；快照与报告写出前脱敏。凭据库 `GetCredential` 仍未做。
+2. **ADR-0001 D3。** 已落地 `SecretString`、`SensitiveKeys`、`SnapshotSanitizer`；快照与报告写出前脱敏。Windows Credential Manager、`GetCredential`、`credential:<target>` 与 Studio 凭据录入/测试读取均已接入。
 3. **Studio 保存丢失身份与变量。** 已修复：保存时保留 `flowId` / `name` / `version` / `variables`。
 4. **当前 GUI 是调试器。** 已解决：断点、单步、变量监视在 Studio；`FlowRunnerGUI` 已收敛为操作员 Runner（选包、填参、运行、结果摘要、报告入口）。
 

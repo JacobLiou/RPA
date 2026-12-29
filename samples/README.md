@@ -30,6 +30,8 @@ Studio 中可直接加载同一批 `flow.json` 做编排和断点调试。
 
 ## 标杆流
 
+BF-1 运行前，在 Studio 工具栏打开“凭据”，创建目标为 `RpaPlatform.Samples/BF1` 的 Windows 凭据。用户名为 `ada`，密码使用任意非空测试值；本地演示页只检查用户名和密码非空。也可通过 `--param LoginTarget=<target>` 选择其他凭据目标。流程和发布包只保存目标，不保存密码。
+
 | ID | 路径 | 场景 |
 |---|---|---|
 | BF-1 | `samples/bf1/flow.json` | 网页登录、查询、提取、导出 |

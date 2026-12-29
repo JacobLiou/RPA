@@ -1,6 +1,6 @@
 # Credentials architecture
 
-凭据架构沿用并补完 [ADR-0001](../../decisions/ADR-0001-v0.2-engine-contracts.md) D3。`SecretString` 与快照/报告脱敏已落地。Windows Credential Manager 与 `GetCredential` 仍待实现。
+凭据架构沿用并补完 [ADR-0001](../../decisions/ADR-0001-v0.2-engine-contracts.md) D3。`SecretString`、快照/报告脱敏、Windows Credential Manager、`GetCredential` 与 Studio 凭据录入/测试读取均已落地。
 
 ## 存储
 
@@ -10,7 +10,25 @@
 - Runtime 的 `GetCredential` 按凭据名读取
 - 目录包只保存凭据名，不保存密码
 
-BF-1 登录是第一验收场景：流程里出现的是凭据引用，运行时才取出用户名和密码。
+BF-1 登录是第一验收场景：流程里出现的是凭据目标，运行时才取出用户名和密码。
+
+## 流程用法
+
+`GetCredential` 的 `target` 是 Windows Credential Manager 中的凭据目标，输出 `userName` 和 `password`；密码输出为 `SecretString`。BF-1 通过 `LoginTarget` 参数指定目标，并映射输出：
+
+```json
+{
+  "id": "read_login_credential",
+  "type": "CallMethod",
+  "action": "GetCredential",
+  "inputs": { "target": "{{LoginTarget}}" },
+  "outputs": { "userName": "UserName", "password": "Password" }
+}
+```
+
+只需要密码的变量或动作输入也可写 `credential:<target>`。Runtime 会读取对应凭据并把密码解析为 `SecretString`；该写法不会返回用户名。`==credential:<target>` 可按现有转义规则保留字面文本。
+
+Studio 工具栏的“凭据”入口支持保存与测试读取。保存后清空密码输入框，测试读取只显示用户名和 `***`，不回显密码。
 
 ## 内存契约
 
@@ -34,7 +52,7 @@ BF-1 登录是第一验收场景：流程里出现的是凭据引用，运行时
 - 报告写出前
 - 日志输出前
 
-快照、JSON/Markdown 报告与 `RunScript` 输出已走共享脱敏规则。日志当前不输出变量值。`GetCredential` 仍待接入凭据库。
+快照、JSON/Markdown 报告与 `RunScript` 输出已走共享脱敏规则。日志当前不输出变量值。`GetCredential` 与 `credential:<target>` 均从同一凭据库读取，Studio、CLI、Runner 和子流程共用该凭据库。
 
 ## 宿主职责
 

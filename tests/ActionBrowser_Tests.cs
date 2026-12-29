@@ -128,6 +128,7 @@ public sealed class ActionBrowser_Tests
             Parameters = new Dictionary<string, object?>
             {
                 ["SiteUrl"] = SamplePath("samples/bf1/site/index.html"),
+                ["AppUrl"] = SamplePath("samples/bf1/site/app.html"),
                 ["ExportPath"] = exportPath,
                 ["Headless"] = true
             }
@@ -144,11 +145,14 @@ public sealed class ActionBrowser_Tests
 
     private static RuntimeHost CreateHost()
     {
+        var credentials = new TestCredentialStore();
+        credentials.Set("RpaPlatform.Samples/BF1", "ada", "bf1-test-password");
         return new RuntimeHost(new RuntimeOptions
         {
             SchemaPath = Path.Combine(RepoRoot(), "src", "Persistence", "flow.schema.json"),
             ScriptRoot = RepoRoot(),
-            PythonCommand = "python"
+            PythonCommand = "python",
+            CredentialStore = credentials
         });
     }
 

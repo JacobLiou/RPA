@@ -156,6 +156,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
+    private void ManageCredentials_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new CredentialDialog(new StudioCredentialService(_runtime.CredentialStore)) { Owner = this };
+        dialog.ShowDialog();
+        StatusText.Text = "凭据管理已关闭";
+    }
+
     private async void RunFlow_Click(object sender, RoutedEventArgs e) => await RunStudioAsync(null, stepMode: false);
 
     private async void StepFlow_Click(object sender, RoutedEventArgs e)

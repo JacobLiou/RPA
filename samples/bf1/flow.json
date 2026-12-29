@@ -4,14 +4,28 @@
   "version": "1.0.0",
   "variables": {
     "SiteUrl": "samples/bf1/site/index.html",
-    "UserName": "ada",
-    "Password": "demo-pass",
+    "AppUrl": "samples/bf1/site/app.html",
+    "LoginTarget": "RpaPlatform.Samples/BF1",
     "Query": "Ada",
     "StatusFilter": "open",
     "ExportPath": "demo-output/bf1-result.json",
     "Headless": true
   },
   "steps": [
+    {
+      "id": "read_login_credential",
+      "name": "Read login credential",
+      "type": "CallMethod",
+      "action": "GetCredential",
+      "inputs": {
+        "target": "{{LoginTarget}}"
+      },
+      "outputs": {
+        "userName": "UserName",
+        "password": "Password"
+      },
+      "timeoutMs": 10000
+    },
     {
       "id": "open_browser",
       "name": "Open browser",
@@ -64,6 +78,16 @@
         "selector": { "by": "css", "value": "#login" }
       },
       "timeoutMs": 10000
+    },
+    {
+      "id": "goto_query",
+      "name": "Open query page",
+      "type": "CallMethod",
+      "action": "WebNavigate",
+      "inputs": {
+        "url": "{{AppUrl}}"
+      },
+      "timeoutMs": 30000
     },
     {
       "id": "wait_query",

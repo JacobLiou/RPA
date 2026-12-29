@@ -51,7 +51,9 @@ for ($round = 1; $round -le $Repeat; $round++) {
         }
         if ($flow -match "bf1") {
             $site = Join-Path $root "samples\bf1\site\index.html"
+            $app = Join-Path $root "samples\bf1\site\app.html"
             $args += @("--param", "SiteUrl=$site")
+            $args += @("--param", "AppUrl=$app")
         }
         if ($flow -match "d04|d06|d07") {
             $site = Join-Path $root "samples\demos\site\index.html"

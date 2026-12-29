@@ -25,6 +25,9 @@ Optional: `variables` object.
 - Runtime secrets use `SecretString`. Display and JSON serialization emit `***`.
 - Snapshot, report, and log serialization mask `SecretString` values and sensitive key names.
 - Engine `Variables` keep the live value so actions can `Reveal()` the secret.
+- `GetCredential` reads `inputs.target` from Windows Credential Manager and outputs `userName` plus a `SecretString` `password`.
+- A variable or action input written as `credential:<target>` resolves to that credential's `SecretString` password. Use `GetCredential` when both username and password are required.
+- Missing credentials fail with `CREDENTIAL_NOT_FOUND`; an execution without a credential store rejects direct references with `CREDENTIAL_STORE_NOT_CONFIGURED`.
 
 ## Binding
 
