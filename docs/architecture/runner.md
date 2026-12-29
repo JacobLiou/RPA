@@ -11,6 +11,7 @@ Runner 是操作员界面，基于现有 `src/FlowRunnerGUI` 收敛。操作员�
 - `PackageCatalog`：扫描发布目录，只列出含 `manifest.json` 且可加载的目录包；损坏的包跳过。
 - `PackageParameterForm`：按 manifest 参数生成表单字段（预填默认值、必填标记），收集操作员覆盖值；空的可选字段回落到 manifest 默认值。
 - `OperatorRunService`：经 `RuntimeHost.RunPackageAsync` 执行，产出 `OperatorRunOutcome`（成功/失败、输出文件、操作员可读失败原因、诊断报告路径）。
+- `RunnerPreflightService`：选择包时和启动前检查 .NET、Edge、Python、凭据、输入文件、桌面客户端及 .NET 伴随文件、输出路径；失败项阻断运行，非当前包所需依赖显示跳过。
 
 发布目录约定：配置键 `Runner:PackageDirectory`（`appsettings.json`，默认 `packages`，相对路径按工作目录解析）；界面可浏览切换目录并刷新。报告写入工作目录下 `run-reports/`。
 

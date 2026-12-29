@@ -20,9 +20,11 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly PackageCatalog _catalog;
     private readonly OperatorRunService _runService;
+    private readonly RunnerPreflightService _preflightService;
     private readonly ILoggerFactory _loggerFactory;
     private readonly string _reportDir;
     private CancellationTokenSource? _runCts;
+    private CancellationTokenSource? _preflightCts;
 
     public ObservableCollection<PackageViewModel> Packages { get; } = [];
     public ObservableCollection<ParameterFieldViewModel> Parameters { get; } = [];
@@ -42,6 +44,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _resultTitle = string.Empty;
     [ObservableProperty] private string _resultMessage = string.Empty;
     [ObservableProperty] private string? _reportPath;
+    [ObservableProperty] private bool _hasPreflight;
+    [ObservableProperty] private string _preflightSummary = string.Empty;
 
     public MainViewModel()
     {
@@ -59,14 +63,16 @@ public partial class MainViewModel : ObservableObject
         var schemaPath = Path.Combine(AppContext.BaseDirectory, "flow.schema.json");
         var manifestSchemaPath = Path.Combine(AppContext.BaseDirectory, "manifest.schema.json");
         _catalog = new PackageCatalog(new FlowPackageRepository(new FlowJsonRepository(schemaPath), manifestSchemaPath));
-        _runService = new OperatorRunService(new RuntimeOptions
+        var runtimeOptions = new RuntimeOptions
         {
             SchemaPath = schemaPath,
             ManifestSchemaPath = manifestSchemaPath,
             PythonCommand = configuration["Script:PythonCommand"] ?? "python",
             ScriptRoot = Directory.GetCurrentDirectory(),
             LoggerFactory = _loggerFactory
-        });
+        };
+        _runService = new OperatorRunService(runtimeOptions);
+        _preflightService = new RunnerPreflightService(runtimeOptions);
 
         PackageDirectory = ResolvePackageDirectory(configuration["Runner:PackageDirectory"]);
         _reportDir = Path.Combine(Directory.GetCurrentDirectory(), "run-reports");
@@ -81,10 +87,13 @@ public partial class MainViewModel : ObservableObject
         HasNoSelection = value is null;
         RebuildParameterForm();
         ClearResult();
+        HasPreflight = false;
+        PreflightSummary = string.Empty;
         RunCommand.NotifyCanExecuteChanged();
         if (value is not null)
         {
             StatusMessage = $"已选择「{value.Name}」，填写参数后启动";
+            _ = CheckEnvironmentAsync();
         }
     }
 
@@ -131,6 +140,60 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
+    private async Task CheckEnvironmentAsync() => await RunPreflightAsync();
+
+    private async Task<RunnerPreflightReport?> RunPreflightAsync()
+    {
+        var selected = SelectedPackage;
+        if (selected is null)
+        {
+            return null;
+        }
+
+        _preflightCts?.Cancel();
+        _preflightCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _preflightCts = cts;
+        HasPreflight = false;
+        PreflightSummary = "正在检查运行环境…";
+        StatusMessage = $"正在检查「{selected.Name}」的运行环境…";
+
+        try
+        {
+            var overrides = PackageParameterForm.BuildOverrides(Parameters.Select(p => p.Field));
+            var report = await _preflightService.CheckAsync(selected.PackageDirectory, overrides, cts.Token);
+            if (selected != SelectedPackage)
+            {
+                return null;
+            }
+
+            PreflightSummary = report.ToDisplayText();
+            HasPreflight = true;
+            StatusMessage = report.CanRun ? "环境预检通过，可以启动运行" : "环境预检未通过，请处理失败项";
+            return report;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            PreflightSummary = $"[失败] 环境预检：{ex.Message}";
+            HasPreflight = true;
+            StatusMessage = "环境预检未通过，请处理失败项";
+            return null;
+        }
+        finally
+        {
+            cts.Dispose();
+            if (ReferenceEquals(_preflightCts, cts))
+            {
+                _preflightCts = null;
+            }
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
     {
@@ -148,6 +211,20 @@ public partial class MainViewModel : ObservableObject
         }
 
         var overrides = PackageParameterForm.BuildOverrides(fields);
+        var preflight = await RunPreflightAsync();
+        if (preflight?.CanRun != true)
+        {
+            HasResult = true;
+            LastRunSuccess = false;
+            ResultTitle = "环境预检未通过";
+            ResultMessage = PreflightSummary;
+            ReportPath = null;
+            OutputFiles.Clear();
+            HasOutputFiles = false;
+            StatusMessage = "环境预检未通过，请处理失败项";
+            return;
+        }
+
         _runCts = new CancellationTokenSource();
         IsRunning = true;
         HasResult = false;

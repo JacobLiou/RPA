@@ -41,4 +41,4 @@ dotnet test tests/Tests.csproj --no-build --nologo --filter "FullyQualifiedName~
 
 复验结果：**10/10 通过，0 失败，0 跳过**。其中真实 CLI `run-package` 对每条流连续执行 3 次，共 9 次成功，产生 9 个独立 RunId、9 份成功 JSON 报告和 9 份 Markdown 报告。完整仓库回归为 **158/158 通过**；从代码基线创建干净克隆后，同一 Operable 套件也为 **10/10 通过**。
 
-本结论覆盖 Operable 交接验收，不替代后续干净 Windows 环境的安装、部署与环境预检验收。
+本结论覆盖 Operable 交接验收，不替代后续干净 Windows 环境的安装、部署与环境预检验收。安装部署证据及其环境边界见 [deployment.md](deployment.md)。
